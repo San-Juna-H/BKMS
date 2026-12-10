@@ -1,0 +1,20 @@
+Project BKMS {
+  database_type: 'SQLite'
+}
+
+Table pages {
+  page_id INTEGER [pk, note: '원본 페이지 식별자. PDF 페이지 번호와 같다고 가정하지 않는다.']
+  page_no INTEGER [not null, unique, note: 'PDF의 1부터 시작하는 페이지 번호. CHECK (typeof(page_no) = \'integer\' AND page_no >= 1).']
+  drawing_no TEXT [note: '검증할 도면번호.']
+  title TEXT [note: '검증할 도면 제목.']
+  page_text TEXT [not null, default: '', note: '페이지별 OCR 본문. 텍스트 필터의 원본 입력.']
+  ocr_lines TEXT [not null, default: '[]', note: '인식 문자열·신뢰도·픽셀 위치를 담은 JSON 배열. CHECK (json_valid(ocr_lines)).']
+  ocr_metadata TEXT [not null, default: '{}', note: '렌더링 크기·DPI·회전, OCR 엔진·언어·소요 시간, 원본 해시 등의 JSON 객체. CHECK (json_valid(ocr_metadata)).']
+  ocr_status TEXT [not null, default: 'pending', note: 'ok는 OCR 처리 완료이며 정확도 판정이 아니다. CHECK (ocr_status IN (\'pending\',\'ok\')).']
+  ocr_updated_at TEXT [note: 'OCR 저장 시각.']
+
+  indexes {
+    drawing_no [name: 'pages_drawing_no_idx']
+  }
+  Note: '단일 PDF의 페이지와 OCR 결과.'
+}

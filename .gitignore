@@ -1,0 +1,28 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.sqlite-wal
+*.sqlite-shm
+.obsidian/
+/tmp/
+/build/
+/dist/
+*.egg-info/
+
+# Source documents and OCR databases stay local; retain their setup instructions.
+/data/*
+!/data/ocr/
+/data/ocr/*
+!/data/ocr/README.md
+
+# Keep the reference implementation, not its course datasets and notebooks.
+/ref/*
+!/ref/snusemo/
+
+# Offline previews can be regenerated; measured model runs remain versioned.
+/experiments/optimizer_preview/
+/experiments/optimizer_use_case/
+/experiments/optimizer_token_plan/

@@ -1,0 +1,16 @@
+[project]
+name = "snusemo"
+version = "0.1.0"
+description = "A toy semantic data processing engine for BKMS1 Assignment 3"
+requires-python = ">=3.10"
+dependencies = ["openai>=3.42", "pydantic>=2", "pandas"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["snusemo"]
