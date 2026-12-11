@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import platform
+import shutil
 import tempfile
 import unicodedata
 from dataclasses import asdict
@@ -44,6 +45,74 @@ def environment():
     }
 
 
+def step_rows(store, name):
+    matches = [step for step in store.data["steps"] if step["name"] == name]
+    if len(matches) != 1 or matches[0]["status"] != "completed":
+        raise ValueError(f"Expected one completed {name} step")
+    return [
+        json.loads(row["row_json"])
+        for row in sorted(store.data["rows"], key=lambda row: row["row_no"])
+        if row["step_id"] == matches[0]["step_id"]
+    ]
+
+
+def baseline_workload(path, case, args):
+    """Use a completed current-code V0 as both baseline and cost-estimation input."""
+    from .cli import code_hash
+
+    store = Store.read(path.parent, path.stem)
+    run = store.data["run"]
+    config = json.loads(run["config_json"])
+    if run["status"] != "completed" or run["code_sha256"] != code_hash():
+        raise ValueError("Baseline must be completed with the current code")
+    if config.get("variant") != "V0" or config.get("task") != "use-case":
+        raise ValueError("Baseline must be a full Use Case V0 run")
+    if Plan.from_dict(config["plan"]).fingerprint() != case.plan.fingerprint():
+        raise ValueError("Baseline plan differs from the current query")
+    if config.get("document_sha256") != case.source_hash:
+        raise ValueError("Baseline query document changed")
+    for key, expected in environment().items():
+        if config.get(key) != expected:
+            raise ValueError("Baseline execution environment changed")
+    for key in (
+        "model",
+        "reasoning_effort",
+        "dpi",
+        "workers",
+        "timeout",
+        "max_calls",
+        "max_input_chars",
+        "codex",
+    ):
+        if config.get(key) != getattr(args, key):
+            raise ValueError(f"Baseline setting differs: {key}")
+    for key in ("database", "pdf"):
+        if Path(config[key]).resolve() != getattr(args, key).resolve():
+            raise ValueError(f"Baseline source differs: {key}")
+    if config.get("pdf_sha256") != sha256_file(args.pdf):
+        raise ValueError("Baseline PDF changed")
+    if config.get("operators_sha256") != sha256_file(args.operators):
+        raise ValueError("Baseline operator prompts changed")
+    pages = [json.loads(row["row_json"]) for row in store.data["inputs"]]
+    if run["input_sha256"] != digest(pages):
+        raise ValueError("Baseline input records changed")
+    filters = {node: [row["page_id"] for row in step_rows(store, node)] for node in ("M", "D", "S")}
+    extracted = {}
+    for node, parent in (("ME", "M"), ("DE", "D")):
+        fields = case.plan.nodes[node].params["record_schema"]["properties"]
+        extracted[node] = {page_id: [] for page_id in filters[parent]}
+        for row in step_rows(store, node):
+            extracted[node][row["page_id"]].append({key: row[key] for key in fields})
+    step_rows(store, "G")  # A completed baseline must include final page evaluation.
+    return store, {
+        "source_sha256": case.source_hash,
+        "pages": pages,
+        "filter_ids": filters,
+        "extracted": extracted,
+        "expected_rows": step_rows(store, "U"),
+    }
+
+
 def prepare(args):
     """Freeze a choice before execution. No CLI process, rendering, or generation."""
     from tiktoken import get_encoding
@@ -53,7 +122,15 @@ def prepare(args):
     directory = Path(args.directory)
     if directory.exists():
         raise ValueError("Study directory already exists; use a new experiment_id")
-    case = load_workload(read_case(args.document), args.workload)
+    case = read_case(args.document)
+    baseline = None
+    if args.baseline_run:
+        baseline, workload = baseline_workload(args.baseline_run, case, args)
+        workload_text = json.dumps(workload, ensure_ascii=False, indent=2) + "\n"
+    else:
+        workload_text = Path(args.workload).read_text(encoding="utf-8")
+        workload = json.loads(workload_text)
+    case = load_workload(case, workload)
     verify(case)
     pages = load_pages(args.database)
     if len(pages) != case.page_count or set(pages.page_no) != set(range(1, case.page_count + 1)):
@@ -95,7 +172,6 @@ def prepare(args):
     # Validate execution budgets without invoking preflight or a model.
     CodexClient(client_config(config), None)
     query_text = Path(args.document).read_text(encoding="utf-8")
-    workload_text = Path(args.workload).read_text(encoding="utf-8")
     manifest = {
         "version": 1,
         "created_at": now(),
@@ -126,6 +202,15 @@ def prepare(args):
         "ground_truth": case.documented_answer,
         "page_ground_truth": case.page_answers if case.plan.nodes["G"].op == "SemMap" else {},
     }
+    runs = {}
+    if baseline is not None:
+        run_id = baseline.data["run"]["run_id"]
+        manifest["baseline"] = {
+            "run_id": run_id,
+            "record_sha256": sha256_file(args.baseline_run),
+            "selection_after_baseline": True,
+        }
+        runs["V0"] = run_id
     directory.mkdir(parents=True)
     for filename, text in (
         ("query.md", query_text),
@@ -134,9 +219,13 @@ def prepare(args):
     ):
         (directory / filename).write_text(text, encoding="utf-8")
     write_json(directory / "selection.json", manifest)
+    if baseline is not None:
+        (directory / "runs").mkdir()
+        shutil.copyfile(args.baseline_run, directory / "runs" / args.baseline_run.name)
+        write_json(directory / "V0-result.json", step_rows(baseline, "G"))
     write_json(
         directory / "state.json",
-        {"status": "prepared", "selection_sha256": digest(manifest), "runs": {}, "reviews": {}},
+        {"status": "prepared", "selection_sha256": digest(manifest), "runs": runs, "reviews": {}},
     )
     print(dumps({"status": "prepared", "auto": chosen, "model_calls": 0, "directory": directory}))
     return manifest
@@ -186,6 +275,18 @@ def run_study(args):
     same_plan = plans["V0"].fingerprint() == plans[chosen].fingerprint()
     book = PromptBook(directory / "operators.md")
     cli_version = CodexClient(client_config(config), None).preflight()
+    baseline = manifest.get("baseline")
+    if baseline:
+        baseline_path = directory / "runs" / f"{baseline['run_id']}.json"
+        if (
+            state["runs"] != {"V0": baseline["run_id"]}
+            or sha256_file(baseline_path) != baseline["record_sha256"]
+        ):
+            raise ValueError("Prepared baseline changed")
+        if Store.read(directory / "runs", baseline["run_id"]).data["run"]["cli_version"] != cli_version:
+            raise ValueError("Codex CLI version changed since the baseline")
+        if same_plan:
+            state["runs"][chosen] = baseline["run_id"]
     source = PageSource(config["pdf"], pages, config["dpi"])
     try:
         # Atomic one-shot marker also prevents concurrent execution of the same study.
@@ -193,7 +294,10 @@ def run_study(args):
             marker.write(now())
         state.update(status="running", started_at=now(), cli_version=cli_version)
         write_json(directory / "state.json", state)
-        for variant in ["V0"] if same_plan else ["V0", chosen]:
+        variants = (
+            (["V0"] if same_plan else ["V0", chosen]) if not baseline else ([] if same_plan else [chosen])
+        )
+        for variant in variants:
             store = Store(directory / "runs")
             run_config = {
                 **config,
@@ -456,7 +560,13 @@ def add_parser(sub):
         ("pdf", "data/sample.pdf"),
     ):
         prepare_parser.add_argument("--" + name, type=Path, default=Path(default))
-    prepare_parser.add_argument("--workload", type=Path, required=True)
+    inputs = prepare_parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument(
+        "--workload", type=Path, help="Full-document intermediate outputs for cost estimation"
+    )
+    inputs.add_argument(
+        "--baseline-run", type=Path, help="Completed current-code V0 JSON; run only AUTO next"
+    )
     prepare_parser.add_argument("--model", default="gpt-6.1-terra")
     prepare_parser.add_argument("--reasoning-effort", default="low")
     prepare_parser.add_argument("--codex", default="codex")

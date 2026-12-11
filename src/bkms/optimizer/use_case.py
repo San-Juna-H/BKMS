@@ -221,13 +221,13 @@ def read_case(path):
     )
 
 
-def load_workload(case, path):
+def load_workload(case, source):
     """Load all page rows, semantic outputs and expected final semantic input for replay.
 
     The JSON supplies source_sha256, pages, filter_ids, extracted, expected_rows.
     The final answer remains exclusively defined by the specification.
     """
-    data = json.loads(Path(path).read_text())
+    data = source if isinstance(source, dict) else json.loads(Path(source).read_text())
     if data["source_sha256"] != case.source_hash:
         raise ValueError("Workload was not prepared for the current Use Case")
     pages = data["pages"]

@@ -16,4 +16,4 @@
 
 명령과 입력 파일 형식은 [README](../README.md)를 따른다. 실제 모델 호출은 `bkms run` 또는 `bkms study run`을 명시적으로 실행할 때 시작한다. 계획 준비·보고는 `bkms study`로 통합한다. 제출본에서 데모 CLI·일회성 실행기·테스트 코드는 제외했다.
 
-최종 결과와 당시 프롬프트·호출 기록은 [마지막 실험 보고서](../experiments/final/report.md)에 보관한다. 이 실행 이후 공통 응답에서 `evidence.missing`을 제거했으며, 현재 코드는 레코드 `missing`과 호출 `evidence.sufficient`를 사용한다.
+현재 공통 응답은 레코드 `missing`과 호출 `evidence.sufficient`를 사용한다. `study prepare --baseline-run`은 현재 코드로 완료한 V0의 중간 출력을 검증한 뒤 AUTO 비용을 계산하고, 해당 V0를 기준선으로 등록한다. 이어지는 `study run`은 선택된 AUTO만 실행하므로 V0를 중복 호출하지 않는다.

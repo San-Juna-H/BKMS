@@ -71,11 +71,21 @@ uv run bkms study review --directory experiments/studies/EXPERIMENT_ID \
   --plan AUTO --verdict 정답 --note '판정·차이·미확인 항목·출처 전체 대조 결과'
 ```
 
-## 제출 결과
+## 제출 실험
 
-[마지막 실험 보고서](experiments/final/report.md)에 페이지별 결과·GT 대조·AUTO 선택 근거·호출과 토큰을 정리했다. V0와 V6 모두 GT 13페이지의 판정과 항목 출처가 일치했다. 기존 후보에 대한 회귀 실행이므로 전체 문서를 새로 실행한 결과는 아니다.
+전체 669쪽을 현재 코드·프롬프트로 V0와 AUTO 각각 한 번 실행한다. 이전 실험 결과는 삭제했다. 실행 순서와 보고서 작성 기준은 [실험 계획](docs/Experiments.md)을 따른다.
 
-`experiments/final/`에는 마지막 결과, 원본 호출 70회(872,535토큰), GT, 당시 프롬프트와 파일별 해시를 보관한다. 현재 코드의 `evidence.missing` 제거는 이 실행 이후의 변경이며, 원본 로그와 당시 연산자 스냅샷은 수정하지 않았다. 최종 결과 디렉터리는 열람용이고, 새 실행은 별도 디렉터리에 준비한다.
+새 V0 기록을 비용 추정 입력과 기준선으로 사용하면 V0를 중복 실행하지 않는다.
+
+```bash
+uv run bkms run --variant V0 --runs-dir experiments/baseline --workers 4
+uv run bkms study prepare --directory experiments/final \
+  --baseline-run experiments/baseline/V0_RUN_ID.json \
+  --image-profile patch_high2500_1.2
+uv run bkms study run --directory experiments/final
+```
+
+AUTO 선택은 V0 완료 후, AUTO 실행 전에 고정한다. 기준선의 코드·프롬프트·입력·설정이 현재 준비 조건과 다르면 받아들이지 않는다. 최종 결과와 비교 보고서는 `experiments/final/`에 저장한다.
 
 ## 코드와 저장 구조
 
