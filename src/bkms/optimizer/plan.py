@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import html
 import json
 from dataclasses import dataclass, field
 from typing import Any
@@ -213,7 +212,16 @@ class Plan:
             node = self.nodes[node_id]
             p = node.params
             incoming = [schemas[i] for i in node.inputs]
-            unary = {"Project", "Select", "Distinct", "Aggregate", "SemFilter", "SemExtract", "SemAggregate"}
+            unary = {
+                "Project",
+                "Select",
+                "Distinct",
+                "Aggregate",
+                "SemFilter",
+                "SemExtract",
+                "SemMap",
+                "SemAggregate",
+            }
             binary = {"Join", "LeftJoin", "SemiJoin", "CrossJoin"}
             expected = 0 if node.op == "Scan" else 1 if node.op in unary else 2 if node.op in binary else None
             if expected is None and node.op != "UnionAll":
@@ -242,7 +250,7 @@ class Plan:
                     raise ValueError("This prototype supports only global array collection")
                 check_expr(p["collect"], incoming[0])
                 columns = (p["as"],)
-            elif node.op in {"SemFilter", "SemExtract", "SemAggregate"}:
+            elif node.op in {"SemFilter", "SemExtract", "SemMap", "SemAggregate"}:
                 columns = incoming[0]
                 if not isinstance(p.get("instruction"), str) or not p.get("fields"):
                     raise ValueError("Semantic nodes require instruction and fields")
@@ -259,10 +267,14 @@ class Plan:
                     if schema.get("type") != "object":
                         raise ValueError("record_schema must describe an object")
                     columns = (*columns, *schema.get("properties", {}))
-                elif node.op == "SemAggregate":
+                elif node.op in {"SemMap", "SemAggregate"}:
                     schema = p.get("result_schema", {"type": "string"})
                     Draft202012Validator.check_schema(schema)
-                    columns = aggregate_columns(schema)
+                    columns = (
+                        (*columns, *aggregate_columns(schema))
+                        if node.op == "SemMap"
+                        else aggregate_columns(schema)
+                    )
             elif node.op == "UnionAll":
                 columns = incoming[0]
                 if any(c != columns for c in incoming[1:]):
@@ -284,7 +296,7 @@ class Plan:
         node = self.nodes[node_id]
         if node.op == "Scan":
             return [tuple(k) for k in node.params.get("unique_keys", [])]
-        if node.op in {"SemFilter", "Select", "Distinct", "SemiJoin"}:
+        if node.op in {"SemFilter", "SemMap", "Select", "Distinct", "SemiJoin"}:
             return self.unique_keys(node.inputs[0])
         if node.op == "Project":
             aliases = {}
@@ -345,7 +357,7 @@ class Plan:
                 ordered = params["fields"]
             elif columns is not None and node["op"] == "SemExtract":
                 ordered = params["record_schema"].get("properties", {})
-            elif columns is not None and node["op"] == "SemAggregate":
+            elif columns is not None and node["op"] in {"SemMap", "SemAggregate"}:
                 schema = params.get("result_schema", {})
                 if aggregate_is_flat(schema):
                     ordered = schema.get("properties", {})
@@ -379,7 +391,7 @@ class Plan:
         node = self.nodes[node_id]
         parent = node.inputs[input_index]
         p = node.params
-        if node.op in {"SemFilter", "SemExtract", "SemAggregate"}:
+        if node.op in {"SemFilter", "SemExtract", "SemMap", "SemAggregate"}:
             media = p.get("media", {})
             return tuple(f"{name}({media[name]['key']})" if name in media else name for name in p["fields"])
         if node.op == "Distinct":
@@ -407,24 +419,6 @@ class Plan:
         for value in expressions:
             visit(value)
         return tuple(dict.fromkeys(fields))
-
-    def mermaid(self):
-        self.validate()
-        ids = {node: f"n{i}" for i, node in enumerate(self.order())}
-
-        def escape(value):
-            return html.escape(str(value), quote=True).replace("\n", " ").replace("|", "&#124;")
-
-        lines = ["flowchart TB"]
-        for node_id in self.order():
-            node = self.nodes[node_id]
-            label = f"{escape(node.op)}<br/>{escape(node_id)}"
-            lines.append(f'    {ids[node_id]}["{label}"]')
-            for index, parent in enumerate(node.inputs):
-                columns = ", ".join(escape(c) for c in self.input_fields(node_id, index))
-                annotation = f'|"{columns}"|' if columns else ""
-                lines.append(f"    {ids[parent]} -->{annotation} {ids[node_id]}")
-        return "\n".join(lines)
 
 
 def join_columns(left, right):

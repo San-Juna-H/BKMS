@@ -1,0 +1,1396 @@
+[
+  {
+    "page_id": 140,
+    "page_no": 140,
+    "title": "46m²A1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "140쪽의 거실 바닥 표기는 위에서부터 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재로, 아파트 단위세대 거실에 적용되는 92쪽 상세와 순서가 같다."
+  },
+  {
+    "page_id": 141,
+    "page_no": 141,
+    "title": "46m²A2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "아파트 단위세대 거실에 적용되는 상세는 92쪽이다. 단면의 거실은 4~22층 구간에 표시되며, 강화합판마루·시멘트모르타르·경량기포콘크리트·바닥완충재가 상세와 같은 순서로 표기되어 있다. 부대복리시설 후보는 적용 범위가 달라 제외했다."
+  },
+  {
+    "page_id": 142,
+    "page_no": 142,
+    "title": "55m²A1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "142쪽의 4~15층 거실은 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재 순으로 표기되어 있으며, 아파트 단위세대 거실에 적용되는 92쪽 상세와 같다."
+  },
+  {
+    "page_id": 143,
+    "page_no": 143,
+    "title": "55m²AS1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "확인 불가",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": null,
+        "issue": "단면에서 거실 구간이 표시되거나 확인되지 않아 적용 상세와 바닥 재료 및 순서를 비교할 수 없다.",
+        "section_page_id": 143,
+        "segment_no": null
+      }
+    ],
+    "reason": "143번 단면에는 침실1·침실2, 현관, 욕실2, 실외기실과 ELEV.홀이 표시되어 있으나 거실 구간은 확인되지 않는다. 따라서 아파트 거실에 지정된 92번 상세와 구성층을 비교할 수 없다."
+  },
+  {
+    "page_id": 144,
+    "page_no": 144,
+    "title": "55m²A2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "144쪽의 거실 구간은 4~19층에 표시되며, 바닥은 위에서부터 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재로 표기되어 아파트 적용 상세 92쪽과 재료 및 순서가 같다. 부대복리시설 및 게스트하우스 후보는 적용 범위가 달라 제외했다."
+  },
+  {
+    "page_id": 145,
+    "page_no": 145,
+    "title": "55m²AS2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "확인 불가",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": null,
+        "issue": "단면에 거실 구간이 표시되지 않아 거실 바닥의 재료와 순서를 확인할 수 없다.",
+        "section_page_id": 145,
+        "segment_no": null
+      }
+    ],
+    "reason": "단면에 표시된 실은 침실1·침실2, 현관, 욕실2, 실외기실, ELEV.홀로, 거실 구간은 확인되지 않는다. 따라서 아파트 거실에 적용되는 상세와 재료 및 순서를 비교할 수 없다."
+  },
+  {
+    "page_id": 146,
+    "page_no": 146,
+    "title": "55m²B1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "불일치",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": 92,
+        "issue": "상세에는 경량기포콘크리트 아래 바닥완충재가 지정되어 있으나, 1층 거실 단면에는 바닥완충재 대신 PE필름 2겹과 비드법보온판이 표기되어 있다.",
+        "section_page_id": 146,
+        "segment_no": 2
+      }
+    ],
+    "reason": "아파트 단위세대 거실에 적용되는 상세 92쪽과 비교했다. 위쪽 거실은 재료와 순서가 일치하나, 아래쪽 1층 거실에는 바닥완충재 대신 PE필름과 비드법보온판이 표기되어 있다."
+  },
+  {
+    "page_id": 147,
+    "page_no": 147,
+    "title": "55m²BS1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "확인 불가",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": null,
+        "issue": "단면에서 거실 구간이 표시되거나 확인되지 않아 적용 상세와 바닥 재료·순서를 비교할 수 없다.",
+        "section_page_id": 147,
+        "segment_no": null
+      }
+    ],
+    "reason": "단면은 55m²BS1형 단위세대의 침실2, 주방/식당, 욕실2, 드레스룸 등을 표시하지만 거실 구간은 확인되지 않는다. 따라서 아파트 거실 상세의 재료와 순서를 비교할 수 없다."
+  },
+  {
+    "page_id": 148,
+    "page_no": 148,
+    "title": "55m²B2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "불일치",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": 92,
+        "issue": "1층 거실 단면에는 강화합판마루, 시멘트모르타르, 경량기포콘크리트 아래에 PE필름 2겹과 비드법보온판이 표기되어 있으나, 상세에는 대신 바닥완충재가 표기되어 있다.",
+        "section_page_id": 148,
+        "segment_no": 2
+      }
+    ],
+    "reason": "아파트 단위세대 거실에 적용되는 상세는 92쪽이다. 단면의 위쪽 거실은 상세와 같은 순서이나, 아래쪽 1층 거실에는 상세에 없는 PE필름과 비드법보온판이 표기되어 있다."
+  },
+  {
+    "page_id": 149,
+    "page_no": 149,
+    "title": "55m²BS2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "확인 불가",
+    "차이·미확인 항목": [
+      {
+        "detail_page_id": null,
+        "issue": "149쪽 단면에서 거실 구간이 표시되어 있는지 확인되지 않아 적용 구간과 바닥 재료·순서를 비교할 수 없다.",
+        "section_page_id": 149,
+        "segment_no": null
+      }
+    ],
+    "reason": "149쪽 단면에는 침실2, 현관, 주방/식당, 욕실2, 드레스룸 등이 표시되어 있으나 거실로 표시된 구간은 확인되지 않는다. 따라서 아파트 거실에 지정된 92쪽 상세와 구성층을 비교할 수 없다."
+  },
+  {
+    "page_id": 150,
+    "page_no": 150,
+    "title": "55m²C1형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "150번 단면의 거실은 4~11층에 표시되어 있으며, 위에서부터 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재 순서가 아파트 거실에 적용되는 92번 상세와 같다. 부대복리시설 및 게스트하우스 후보는 적용 범위가 다르다."
+  },
+  {
+    "page_id": 151,
+    "page_no": 151,
+    "title": "55m²C2형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "151쪽의 거실은 4~18층 구간에 표시되어 있으며, 바닥 표기는 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재 순이다. 아파트 지상층 거실에 적용되는 92쪽 상세와 재료 및 순서가 같다. 부대복리시설 후보는 적용 범위에서 제외했다."
+  },
+  {
+    "page_id": 152,
+    "page_no": 152,
+    "title": "55m²D형 단위세대 주단면도",
+    "candidates": [
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 91,
+          "page_no": 91,
+          "scope_label": "1층 및 지상층 단위세대 거실",
+          "title": "실내재료마감표(아파트)"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "강화합판마루",
+            "시멘트 모르타르 40mm",
+            "경량기포콘크리트 또는 기포콘크리트첨가제2 40mm",
+            "바닥완충재 30mm"
+          ],
+          "missing": [],
+          "page_id": 92,
+          "page_no": 92,
+          "title": "실내재료마감상세도-1(아파트)"
+        }
+      },
+      {
+        "assignment": {
+          "detail_code": "F-10",
+          "missing": [],
+          "page_id": 551,
+          "page_no": 551,
+          "scope_label": "게스트하우스 거실/침실/주방",
+          "title": "부대복리시설 실내재료마감표-2"
+        },
+        "detail": {
+          "detail_code": "F-10",
+          "materials": [
+            "기능성 롤카페트(4.5 또는 6.0T 이상)",
+            "THK30 시멘트모르타르",
+            "THK50 경량기포콘크리트",
+            "THK0.05 PE필름 2겹",
+            "THK120 경질폴리우레탄(1종3호)"
+          ],
+          "missing": [],
+          "page_id": 553,
+          "page_no": 553,
+          "title": "부대복리시설 실내재료마감 상세도-1"
+        }
+      }
+    ],
+    "판정": "일치",
+    "차이·미확인 항목": [],
+    "reason": "152페이지의 거실 구간에는 위에서부터 강화합판마루, 시멘트모르타르, 경량기포콘크리트, 바닥완충재가 표기되어 있으며 아파트 거실에 적용되는 92페이지 상세의 재료와 순서가 같다. 부대복리시설 후보는 적용 범위에서 제외했다."
+  }
+]

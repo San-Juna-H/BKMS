@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 
 from .codex import PromptLimitError
 from .core import Op
-from .prompts import PromptBook, aggregate_row
+from .prompts import PromptBook, aggregate_columns, aggregate_row
 from .store import clean, dumps
 
 
@@ -34,8 +34,8 @@ def nullable(kind):
 
 STRING = {"type": "string"}
 DECISION = obj({"decision": {"type": "boolean"}, "reason": STRING})
-EVIDENCE = obj({"sufficient": {"type": "boolean"}, "missing": array(STRING)})
-ROUTING_POLICY = "documented_operators_v2"
+EVIDENCE = obj({"sufficient": {"type": "boolean"}})
+ROUTING_POLICY = "documented_operators_v3"
 
 
 def selected(row, columns, source, page_key, mode, images, *, allow_null_image=False):
@@ -62,7 +62,7 @@ def selected(row, columns, source, page_key, mode, images, *, allow_null_image=F
 
 def filter_route_reasons(evidence):
     """Only uncertain text filtering needs a second, visual judgment."""
-    return ["insufficient_evidence"] if not evidence["sufficient"] or evidence["missing"] else []
+    return ["insufficient_evidence"] if not evidence["sufficient"] else []
 
 
 def prepare_images(ctx, parts, *, text_only=False):
@@ -100,9 +100,13 @@ def request(
 
     book = ctx.prompts or PromptBook()
     node = SimpleNamespace(
-        op={"filter": "SemFilter", "extract": "SemExtract", "join": "SemJoin", "aggregate": "SemAggregate"}[
-            kind
-        ],
+        op={
+            "filter": "SemFilter",
+            "extract": "SemExtract",
+            "join": "SemJoin",
+            "map": "SemMap",
+            "aggregate": "SemAggregate",
+        }[kind],
         params={"instruction": instruction, "answer_schema": schema},
     )
 
@@ -207,6 +211,7 @@ class SemExtract(Op):
         if overlap:
             raise ValueError(f"Extract would overwrite input columns: {sorted(overlap)}")
         schema = obj({"records": array(self.record_schema), "reason": STRING})
+
         def extract(row):
             answer = request(
                 ctx,
@@ -243,6 +248,7 @@ class SemJoin(Op):
         columns = [*left_names.values(), *right_names.values()]
         if len(set(columns)) != len(columns):
             raise ValueError("Join suffixes collide with existing column names; rename inputs first")
+
         def parts(pair):
             left, right = pair
             return [
@@ -267,6 +273,41 @@ class SemJoin(Op):
         results = ctx.map(join, pairs, lambda pair: prepare_images(ctx, parts(pair)))
         rows = [row for row in results if row is not None]
         return pd.DataFrame(rows, columns=columns)
+
+
+@dataclass
+class SemMap(Op):
+    """Evaluate each row independently, preserving every row and appending its result."""
+
+    instruction: str
+    inputs: list[str]
+    result_schema: dict = None
+    name: str = "SemMap"
+    page_key: str = "page_id"
+
+    def run(self, df, ctx):
+        schema = STRING if self.result_schema is None else self.result_schema
+        fields = aggregate_columns(schema)
+        if set(fields) & set(df.columns):
+            raise ValueError("Map would overwrite input columns")
+
+        def evaluate(row):
+            answer = request(
+                ctx,
+                "map",
+                self.instruction,
+                obj({"result": schema, "reason": STRING}),
+                [(row, self.inputs, self.page_key)],
+                row,
+            )
+            return {**row, **aggregate_row(schema, answer)}
+
+        rows = ctx.map(
+            evaluate,
+            clean(df.to_dict("records")),
+            lambda row: prepare_images(ctx, [(row, self.inputs, self.page_key)]),
+        )
+        return pd.DataFrame(rows, columns=[*df.columns, *fields], dtype=object)
 
 
 @dataclass

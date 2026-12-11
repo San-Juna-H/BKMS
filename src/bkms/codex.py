@@ -10,8 +10,10 @@ import subprocess
 import tempfile
 import time
 import uuid
+from concurrent.futures import CancelledError
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
 
 from jsonschema import Draft202012Validator
 
@@ -69,6 +71,7 @@ class CodexConfig:
     timeout: float = 180
     max_calls: int = 100
     max_input_chars: int = 300_000
+    workers: int = 4
 
 
 def read_events(stdout, *, strict=True):
@@ -116,8 +119,28 @@ class CodexClient:
             raise ValueError("Explicit model and a supported reasoning effort are required")
         if config.max_calls < 1 or config.timeout <= 0 or config.max_input_chars < 1:
             raise ValueError("Call, timeout, and input limits must be positive")
+        if type(config.workers) is not int or config.workers < 1:
+            raise ValueError("workers must be a positive integer")
         self.config, self.store, self.run_id = config, store, run_id
         self.calls = 0
+        self._lock = RLock()
+        self._processes = set()
+        self._cancelled = False
+
+    def abort(self):
+        """Stop in-flight CLI process groups and prevent any further launches."""
+        with self._lock:
+            self._cancelled = True
+            for process in self._processes:
+                self._kill(process)
+
+    @staticmethod
+    def _kill(process):
+        if process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
     def preflight(self):
         version = subprocess.run(
@@ -169,11 +192,14 @@ class CodexClient:
 
     def complete(self, *, prompt, schema, images, step_id, logical_id, mode, input_record):
         Draft202012Validator.check_schema(schema)
-        if self.calls >= self.config.max_calls:
-            raise RuntimeError(f"Call budget exhausted ({self.config.max_calls}); run is incomplete")
         if len(prompt) > self.config.max_input_chars:
             raise PromptLimitError("Prompt exceeds max_input_chars; no silent truncation is allowed")
-        self.calls += 1
+        with self._lock:
+            if self._cancelled:
+                raise CancelledError("Execution was cancelled")
+            if self.calls >= self.config.max_calls:
+                raise RuntimeError(f"Call budget exhausted ({self.config.max_calls}); run is incomplete")
+            self.calls += 1
         call_id, started = uuid.uuid4().hex, time.perf_counter()
         image_meta = [
             {"sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest(), "bytes": Path(p).stat().st_size}
@@ -222,21 +248,24 @@ class CodexClient:
                         "CODEX_PARENT_THREAD_ID",
                     }
                 }
-                process = subprocess.Popen(
-                    command,
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    cwd=work,
-                    env=env,
-                    start_new_session=True,
-                )
+                with self._lock:
+                    if self._cancelled:
+                        raise CancelledError("Execution was cancelled before launch")
+                    process = subprocess.Popen(
+                        command,
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        cwd=work,
+                        env=env,
+                        start_new_session=True,
+                    )
+                    self._processes.add(process)
                 try:
                     stdout, stderr = process.communicate(prompt, timeout=self.config.timeout)
                 except (subprocess.TimeoutExpired, KeyboardInterrupt):
-                    if process.poll() is None:
-                        os.killpg(process.pid, signal.SIGKILL)
+                    self._kill(process)
                     stdout, stderr = process.communicate()
                     events = read_events(stdout, strict=False)
                     raise
@@ -269,8 +298,6 @@ class CodexClient:
                 threads = [e["thread_id"] for e in events if e.get("type") == "thread.started"]
                 if len(threads) != 1:
                     raise RuntimeError("Expected exactly one fresh thread")
-                if self.store.has_thread(threads[0]):
-                    raise RuntimeError("A thread was reused across independent calls")
                 response = json.loads(output_path.read_text())
                 Draft202012Validator(schema).validate(response)
             except BaseException as exc:
@@ -279,22 +306,31 @@ class CodexClient:
                     call_id, started, events, stdout, stderr, response, f"{type(exc).__name__}: {exc}"
                 )
                 raise
+            finally:
+                with self._lock:
+                    self._processes.discard(process)
             self._finish(call_id, started, events, stdout, stderr, response)
         return response
 
     def _finish(self, call_id, started, events, stdout, stderr, response, error=None):
         thread = next((e.get("thread_id") for e in events if e.get("type") == "thread.started"), None)
-        self.store.update(
-            "calls",
-            "call_id",
-            call_id,
-            status="failed" if error else "completed",
-            seconds=time.perf_counter() - started,
-            response_json=dumps(response) if response is not None else None,
-            events_json=dumps(events),
-            raw_stdout=stdout,
-            stderr=stderr,
-            error=error,
-            thread_id=thread,
-            **metering(events),
-        )
+        with self._lock:
+            reused = error is None and self.store.has_thread(thread)
+            if reused:
+                error = "A thread was reused across independent calls"
+            self.store.update(
+                "calls",
+                "call_id",
+                call_id,
+                status="failed" if error else "completed",
+                seconds=time.perf_counter() - started,
+                response_json=dumps(response) if response is not None else None,
+                events_json=dumps(events),
+                raw_stdout=stdout,
+                stderr=stderr,
+                error=error,
+                thread_id=thread,
+                **metering(events),
+            )
+            if reused:
+                raise RuntimeError(error)

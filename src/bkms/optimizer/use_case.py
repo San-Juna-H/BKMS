@@ -6,7 +6,6 @@ Python declarations are read with ast.literal_eval, never executed.
 
 from __future__ import annotations
 
-import argparse
 import ast
 import hashlib
 import json
@@ -16,12 +15,11 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import Plan, candidates, col, expr, literal, record
-from .__main__ import preview
+from . import Plan, candidates, col, expr, record
 from .replay import replay
 
 SEMANTIC_NODES = ("M", "D", "S", "ME", "DE", "G")
-OPERATORS = ("SemFilter", "SemFilter", "SemFilter", "SemExtract", "SemExtract", "SemAggregate")
+OPERATORS = ("SemFilter", "SemFilter", "SemFilter", "SemExtract", "SemExtract", "SemMap")
 
 
 def tables(text):
@@ -93,10 +91,7 @@ def build_plan(text):
         "A",
         "Project",
         "ME",
-        fields={
-            "assignment": record(**{k: col(k) for k in assignment_fields}),
-            "page_id": literal(None),
-        },
+        fields={"assignment": record(**{k: col(k) for k in assignment_fields})},
     )
     plan.add("B", "Project", "DE", fields={"detail": record(**{k: col(k) for k in detail_fields})})
     plan.add(
@@ -111,18 +106,15 @@ def build_plan(text):
             ),
         ],
     )
-    # Match the actual left+right schema order; Mermaid labels describe field sets.
     plan.add(
-        "I",
-        "Project",
-        "S",
-        fields={
-            "assignment": literal(None),
-            "page_id": col("page_id"),
-            "detail": literal(None),
-        },
+        "C",
+        "Aggregate",
+        "J",
+        collect=record(assignment=col("assignment"), detail=col("detail")),
+        **{"as": "candidates"},
     )
-    plan.add("U", "UnionAll", "J", "I")
+    plan.add("I", "Project", "S", fields={k: col(k) for k in base})
+    plan.add("U", "CrossJoin", "I", "C")
     plan.outputs = {"result": "G"}
     plan.validate()
     check_flowchart(text, plan)
@@ -160,6 +152,13 @@ class Case:
     filter_ids: dict[str, list[int]] = field(default_factory=dict)
     extracted: dict[str, dict[int, list[dict]]] = field(default_factory=dict)
     expected_rows: list[dict] | None = None
+    page_answers: dict[int, dict] = field(default_factory=dict)
+
+    def page_answer(self, page_id):
+        if page_id in self.page_answers:
+            return self.page_answers[page_id]
+        items = [i for i in self.documented_answer["차이·미확인 항목"] if i["section_page_id"] == page_id]
+        return {"판정": self.documented_answer["판정"] if items else "확인 불가", "차이·미확인 항목": items}
 
     def run(self, plan):
         if not self.pages:
@@ -204,11 +203,26 @@ def read_case(path):
     for item in answer["차이·미확인 항목"]:
         if item["segment_no"] is not None and item["segment_no"] < 1:
             raise ValueError("GT segment numbers start at 1")
-    return Case(plan, hashlib.sha256(text.encode()).hexdigest(), page_count, answer)
+    page_answers = {}
+    if "구간별 판정" in gt:
+        for row in tables(gt["구간별 판정"])[0]:
+            page_id = int(row["PDF 쪽"])
+            verdict = (
+                "불일치" if "불일치" in row["판정"] else "확인 불가" if "확인 불가" in row["판정"] else "일치"
+            )
+            page_answers[page_id] = {
+                "판정": verdict,
+                "차이·미확인 항목": [
+                    i for i in answer["차이·미확인 항목"] if i["section_page_id"] == page_id
+                ],
+            }
+    return Case(
+        plan, hashlib.sha256(text.encode()).hexdigest(), page_count, answer, page_answers=page_answers
+    )
 
 
 def load_workload(case, path):
-    """Load all page rows, semantic outputs and expected Aggregate input for replay.
+    """Load all page rows, semantic outputs and expected final semantic input for replay.
 
     The JSON supplies source_sha256, pages, filter_ids, extracted, expected_rows.
     The final answer remains exclusively defined by the specification.
@@ -250,7 +264,7 @@ def load_workload(case, path):
             for row in records:
                 validator.validate(row)
     if not isinstance(data["expected_rows"], list):
-        raise TypeError("Workload must supply the expected Aggregate input")
+        raise TypeError("Workload must supply the expected final semantic input")
     return replace(
         case, pages=pages, filter_ids=filters, extracted=extracted, expected_rows=data["expected_rows"]
     )
@@ -266,8 +280,8 @@ def validate_gt_sources(case, page_ids):
 def verify(case):
     case.plan.validate()
     baseline = case.run(case.plan) if case.pages else None
-    if baseline is not None and baseline.aggregate_inputs["G"] != case.expected_rows:
-        raise ValueError("Original query does not produce the supplied Aggregate input")
+    if baseline is not None and baseline.semantic_inputs["G"] != case.expected_rows:
+        raise ValueError("Original query does not produce the supplied final input")
     output = {
         "source_sha256": case.source_hash,
         "input_page_count": case.page_count,
@@ -282,7 +296,7 @@ def verify(case):
         plan = candidate.rewrite.plan
         plan.validate()
         if plan.nodes["G"] != case.plan.nodes["G"]:
-            raise ValueError(f"{candidate.id}: final Aggregate instruction/schema/inputs changed")
+            raise ValueError(f"{candidate.id}: final comparison instruction/schema/inputs changed")
         item = {
             "id": candidate.id,
             "rules": asdict(candidate.rules),
@@ -291,9 +305,9 @@ def verify(case):
         }
         if baseline is not None:
             trace = case.run(plan)
-            actual = trace.aggregate_inputs["G"]
+            actual = trace.semantic_inputs["G"]
             if actual != case.expected_rows:
-                raise ValueError(f"{candidate.id}: Aggregate input differs from supplied workload")
+                raise ValueError(f"{candidate.id}: Final semantic input differs from supplied workload")
             for node_id in ("M", "D", "S", "ME", "J", "U"):
                 if trace.rows[node_id] != baseline.rows[node_id]:
                     raise ValueError(f"{candidate.id}: rows differ at {node_id}")
@@ -304,8 +318,8 @@ def verify(case):
                 detail_codes=[row["detail_code"] for row in trace.rows["DE"]],
                 allowed_keys=allowed,
                 join_rows=len(trace.rows["J"]),
-                aggregate_input=actual,
-                aggregate_input_equal=True,
+                final_input=actual,
+                final_input_equal=True,
                 filter_row_evaluations=sum(
                     len(trace.semantic_inputs[n.id])
                     for n in plan.nodes.values()
@@ -314,68 +328,3 @@ def verify(case):
             )
         output["candidates"].append(item)
     return output
-
-
-def markdown_report(report):
-    lines = [
-        "# Use Case 계획 검증",
-        "",
-        f"- 입력 범위: PDF 전체 {report['input_page_count']}쪽.",
-        f"- 문서 GT 판정: {report['documented_answer']['판정']}.",
-        "- 검증: 선언·Flow Chart·GT 스키마와 후보별 최종 Aggregate 계약.",
-        "- 모델 호출은 0회이며 최종 답변의 정확도는 측정하지 않았다.",
-        f"- 관계 연산 재생: {'수행' if report['relational_replay_performed'] else '미수행'}.",
-        "",
-        "| 후보 | 적용 규칙 | 계획 검증 |",
-        "| --- | --- | --- |",
-    ]
-    for item in report["candidates"]:
-        names = [
-            name
-            for key, name in [("cascade", "C"), ("filter_fusion", "F"), ("extract_restriction", "K")]
-            if item["rules"][key]
-        ]
-        lines.append(f"| {item['id']} | {' + '.join(names) or '-'} | 통과 |")
-    lines += [
-        "",
-        "- [전후 DAG](plans.md)",
-        "- [후보별 계획과 변환 내역](candidates.json)",
-        "- [검증 결과](verification.json)",
-    ]
-    return "\n".join(lines) + "\n"
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Use Case GT로 Optimizer를 검증한다. 모델 호출 없음.")
-    parser.add_argument("--document", type=Path, default=Path("docs/Use Case.md"))
-    parser.add_argument("--out", type=Path, default=Path("experiments/optimizer_use_case"))
-    parser.add_argument("--workload", type=Path, help="전체 페이지의 중간 출력과 Aggregate 입력 JSON")
-    args = parser.parse_args(argv)
-    case = read_case(args.document)
-    if args.workload:
-        case = load_workload(case, args.workload)
-    report = verify(case)
-    plans, markdown = preview(case.plan)
-    args.out.mkdir(parents=True, exist_ok=True)
-    for filename, payload in [
-        ("original.json", case.plan.to_dict()),
-        ("candidates.json", plans),
-        ("verification.json", report),
-    ]:
-        (args.out / filename).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
-    (args.out / "plans.md").write_text(markdown)
-    (args.out / "report.md").write_text(markdown_report(report))
-    print(
-        json.dumps(
-            {
-                "candidates_passed": len(report["candidates"]),
-                "model_calls": 0,
-                "report": str(args.out / "report.md"),
-            },
-            ensure_ascii=False,
-        )
-    )
-
-
-if __name__ == "__main__":
-    main()

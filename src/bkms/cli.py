@@ -32,6 +32,7 @@ DEFAULTS = {
     "timeout": 180,
     "max_calls": 5000,
     "max_input_chars": 300000,
+    "workers": 4,
     "codex": "codex",
     "document": "docs/Use Case.md",
     "operators": "docs/Semantic Operators.md",
@@ -114,6 +115,7 @@ def run(args):
         config["timeout"],
         config["max_calls"],
         config["max_input_chars"],
+        config["workers"],
     )
     # No data mutation before preflight and source verification succeed.
     client = CodexClient(c, None)
@@ -187,6 +189,7 @@ def main(argv=None):
     runner.add_argument("--pages", help="1-based PDF page numbers, e.g. 91-94,172 (omitted = all DB pages)")
     for key in ("dpi", "max_calls", "max_input_chars"):
         runner.add_argument("--" + key.replace("_", "-"), type=int)
+    runner.add_argument("--workers", type=int, help="Concurrent independent model calls (default 4)")
     runner.add_argument("--timeout", type=float)
     reporter = sub.add_parser("report")
     reporter.add_argument("--runs-dir")

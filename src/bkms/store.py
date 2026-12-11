@@ -10,7 +10,9 @@ import re
 import tempfile
 import uuid
 from datetime import UTC, datetime
+from functools import wraps
 from pathlib import Path
+from threading import RLock
 
 import pandas as pd
 
@@ -49,8 +51,18 @@ def run_path(directory, run_id):
     return Path(directory) / f"{run_id}.json"
 
 
+def locked(method):
+    @wraps(method)
+    def call(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return call
+
+
 class Store:
     def __init__(self, directory: Path):
+        self._lock = RLock()
         self.directory = Path(directory)
         self.data = {
             "format_version": 1,
@@ -69,6 +81,7 @@ class Store:
             raise ValueError(f"Invalid run file: {path}")
         return store
 
+    @locked
     def save(self):
         self.directory.mkdir(parents=True, exist_ok=True)
         destination = run_path(self.directory, self.data["run"]["run_id"])
@@ -91,6 +104,7 @@ class Store:
             return [self.data["run"]] if self.data["run"] is not None else []
         return self.data[collection]
 
+    @locked
     def insert(self, collection, values):
         records = self.records(collection)
         row = clean(values)
@@ -103,6 +117,7 @@ class Store:
         self.save()
         return row.get(key) if key else None
 
+    @locked
     def update(self, collection, key, value, **fields):
         row = next((r for r in self.records(collection) if r[key] == value), None)
         if row is None:
@@ -110,6 +125,7 @@ class Store:
         row.update(clean(fields))
         self.save()
 
+    @locked
     def start_run(self, config, pages, cli_version, code_sha256):
         if self.data["run"] is not None:
             raise ValueError("Use a new Store for each run")
@@ -161,6 +177,7 @@ class Store:
             },
         )
 
+    @locked
     def finish_step(self, step_id, df, seconds, error=None):
         self.data["rows"].extend(
             {"step_id": step_id, "row_no": n, "row_json": dumps(row)}
@@ -177,9 +194,11 @@ class Store:
             error=error,
         )
 
+    @locked
     def audits(self, step_id):
         return [r for r in self.data["audits"] if r["step_id"] == step_id]
 
+    @locked
     def has_thread(self, thread_id):
         if any(c.get("thread_id") == thread_id for c in self.data["calls"]):
             return True
@@ -191,6 +210,7 @@ class Store:
                 return True
         return False
 
+    @locked
     def usage(self, run_id):
         run = self.data["run"]
         if run is None or run["run_id"] != run_id:

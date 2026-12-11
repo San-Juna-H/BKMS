@@ -2,7 +2,7 @@
 
 from .core import Apply, Context
 from .executor import execute_plan
-from .semantic import SemAggregate, SemExtract, SemFilter, SemJoin
+from .semantic import SemAggregate, SemExtract, SemFilter, SemJoin, SemMap
 
 __all__ = [
     "Apply",
@@ -11,5 +11,6 @@ __all__ = [
     "SemExtract",
     "SemFilter",
     "SemJoin",
+    "SemMap",
     "execute_plan",
 ]

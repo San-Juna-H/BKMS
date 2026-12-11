@@ -39,7 +39,9 @@ class Executor:
     def call(self, node, rows, *, mode=None, logical_id=None, routing=(), validate=None):
         p = node.params
         key = p.get("media", {}).get("page_image", {}).get("key", "page_id")
-        kind = {"SemFilter": "filter", "SemExtract": "extract", "SemAggregate": "aggregate"}[node.op]
+        kind = {"SemFilter": "filter", "SemExtract": "extract", "SemMap": "map", "SemAggregate": "aggregate"}[
+            node.op
+        ]
         aggregate = node.op == "SemAggregate"
         context = replace(self.ctx, strategy=p.get("strategy", "image"), prompts=self.book)
         return request(
@@ -129,7 +131,14 @@ class Executor:
             response = self.call(node, rows)
             output = aggregate_row(node.params.get("result_schema", {"type": "string"}), response["answer"])
             return [output], uncertain(response["evidence"])
+
         def evaluate(row):
+            if node.op == "SemMap":
+                response = self.call(node, [row])
+                output = aggregate_row(
+                    node.params.get("result_schema", {"type": "string"}), response["answer"]
+                )
+                return [{**row, **output}], uncertain(response["evidence"])
             if node.op == "SemFilter":
                 response = self.call(node, [row])
                 return ([row] if response["answer"]["decision"] else []), uncertain(response["evidence"])
@@ -141,13 +150,18 @@ class Executor:
         def prepare(row):
             p = node.params
             restriction = p.get("restriction")
-            if restriction and not self.result.uncertain[restriction["key_relation"]] and not row[
-                restriction["allowed_field"]
-            ]:
+            if (
+                restriction
+                and not self.result.uncertain[restriction["key_relation"]]
+                and not row[restriction["allowed_field"]]
+            ):
                 return
             key = p.get("media", {}).get("page_image", {}).get("key", "page_id")
             text_only = (node.op == "SemFilter" or p.get("classification")) and p.get("strategy") == "text"
-            prepare_images(self.ctx, [(row, p["fields"], key)], text_only=text_only)
+            fields = p["fields"]
+            if restriction:
+                fields = set(fields) | set(restriction["fallback"]["fields"])
+            prepare_images(self.ctx, [(row, fields, key)], text_only=text_only)
 
         results = self.ctx.map(evaluate, rows, prepare)
         return [row for output, _ in results for row in output], any(missing for _, missing in results)

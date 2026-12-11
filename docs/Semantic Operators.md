@@ -2,16 +2,18 @@
 
 - 모든 연산자는 DataFrame을 받아 DataFrame을 반환한다.
 - 사용할 필드는 `inputs`로 지정하고, 작업은 자연어 `instruction`으로 전달한다.
-- `inputs`는 모델에 전달할 필드다. SemFilter·SemExtract는 뒤에서 사용할 원래 행의 열도 보존한다.
+- `inputs`는 모델에 전달할 필드다. SemFilter·SemExtract·SemMap은 뒤에서 사용할 원래 행의 열도 보존한다.
 - `page_image`는 `page_id`로 원본 PDF 페이지를 찾는 가상 입력이다.
 - 모델 응답은 `answer`와 `evidence`로 구성한다.
 - `answer`의 형식은 연산자마다 다르다.
+- `evidence`는 호출 단위의 `sufficient`만 가진다. 레코드 스키마의 `missing`은 해당 레코드의 미확인 정보를 담아 후속 연산에 전달한다.
 
 | 연산자            | Cardinality        |
 | -------------- | ------------------ |
 | `SemFilter`    | `1 → 0..1`         |
 | `SemJoin`      | `N:M → 0..NxM`     |
 | `SemExtract`   | `1 → 0..N`         |
+| `SemMap`       | `1 → 1` (전체 `N → N`) |
 | `SemAggregate` | `N → 1` (`N=0` 포함) |
 
 ## 전체 Prompt
@@ -59,8 +61,8 @@
 
 - answer와 evidence를 가진 JSON 객체 하나만 반환하라.
 - answer는 Answer Schema를 따르고, answer.reason에는 판단에 사용한 표기와 남은 한계를 짧게 적어라.
-- evidence.sufficient는 boolean, evidence.missing은 추가로 확인할 사항을 적는 문자열 배열이다.
-- 답을 확정할 근거가 충분하면 sufficient=true, missing=[]로 답하라. 부족하면 sufficient=false로 답하고 missing에 필요한 근거를 구체적으로 적어라.
+- evidence에는 sufficient(boolean)만 넣어라.
+- 답을 확정할 근거가 충분하면 sufficient=true, 부족하면 false로 답하고 필요한 근거를 answer.reason에 적어라.
 - 확인된 false, 대상이 없는 빈 배열, 명시적으로 없는 선택 속성의 null은 그 자체로 근거 부족을 뜻하지 않는다.
 ```
 
@@ -74,7 +76,7 @@
 - Input은 한 행의 필드 객체다.
 - 입력 행이 Task Instruction의 조건을 만족하면 answer.decision=true, 아니면 false로 답하라.
 - 제목·OCR·첨부 이미지 중 제공된 근거로 판단하라. 제목이나 OCR만으로 조건을 구별할 수 있으면 그 근거를 사용하라.
-- 조건을 구별할 근거가 부족하면 evidence.sufficient=false로 답하고 missing에 필요한 정보를 적어라.
+- 조건을 구별할 근거가 부족하면 evidence.sufficient=false로 답하고 answer.reason에 필요한 정보를 적어라.
 ```
 
 ## 출력 Schema Prompt
@@ -144,7 +146,7 @@ SemExtract(
 - Input은 한 행의 필드 객체다.
 - Task Instruction의 추출 범위 안에서 대상마다 answer.records에 레코드 하나를 작성하라. 대상이 없다고 확인되면 빈 배열로 답하라.
 - 본문·주석·치수선의 요청 값을 records의 해당 필드에 담고, 전체 치수와 개별 대상 치수를 구별하라.
-- 대상은 있으나 일부 속성을 읽지 못한 경우에도 레코드를 남기고, 해당 속성은 Answer Schema가 허용할 때 null로 작성하라. 판독하지 못한 내용은 evidence.missing에 적어라.
+- 대상은 있으나 일부 속성을 읽지 못한 경우에도 레코드를 남기고, 해당 속성은 Answer Schema가 허용할 때 null로 작성하라. 레코드 스키마에 missing이 있으면 미확인 사항을 해당 레코드의 missing에 적고, 호출 전체의 한계는 answer.reason에 요약하라.
 ```
 
 ## 출력 Schema Prompt
@@ -159,6 +161,34 @@ SemExtract(
     "reason": {"type": "string"}
   },
   "required": ["records", "reason"],
+  "additionalProperties": false
+}
+```
+
+# SemMap
+
+- 각 입력 행을 독립적으로 처리하고 판정·계산 결과를 원래 행에 추가한다.
+- 행마다 모델을 한 번 호출한다. 부정·불일치·확인 불가 결과도 행을 보존하며, 빈 입력에서는 호출하지 않는다.
+- `result_schema`는 행별 결과의 JSON Schema다. 닫힌 객체 결과는 결과 필드와 `reason`을 열로 추가한다. 그 밖의 결과는 `result`, `reason` 열에 담는다. 원래 열과 충돌하면 실행 전에 거부한다.
+
+## Operator Prompt
+
+```text
+- Input은 한 행의 필드 객체다. 이 행과 연결된 첨부 자료만으로 Task Instruction을 수행하라.
+- answer.result에 이 행의 결과 하나를 작성하라. 다른 입력 행이나 데이터 전체의 결론을 만들지 마라.
+- 대상별 차이·미확인 사항은 reason뿐 아니라 result의 해당 필드에 남겨라.
+```
+
+## 출력 Schema Prompt
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "result": {result_schema},
+    "reason": {"type": "string"}
+  },
+  "required": ["result", "reason"],
   "additionalProperties": false
 }
 ```

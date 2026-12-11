@@ -3,6 +3,7 @@
 - **마감표가 거실 바닥에 지정한 상세와 주단면도의 재료 순서가 일치하는가?**
 - 입력: PDF 전체 669쪽.
 - 비교 대상: 세대형·층별 거실 바닥의 재료 종류와 위→아래 순서. 두께값 자체는 비교 대상에서 제외한다.
+- 최종 결과는 단면 페이지마다 한 행이다. 각 행에 해당 페이지의 판정·차이·미확인 사항·근거를 남긴다.
 
 # Flow Chart
 
@@ -25,13 +26,16 @@ flowchart TB
     A -->|"assignment.detail_code"| J["LeftJoin"]
     B -->|"detail.detail_code"| J
 
-    S -->|"page_id"| I["Project"]
-    J -->|"assignment, detail, page_id"| U["Union All"]
-    I -->|"assignment, detail, page_id"| U
-    U -->|"assignment, detail, page_image(page_id)"| G["6. SemAggregate"]
+    J -->|"assignment, detail"| C["Aggregate"]
+    S -->|"page_id, page_no, title"| I["Project"]
+    I -->|"page_id, page_no, title"| U["CrossJoin"]
+    C -->|"candidates"| U
+    U -->|"title, candidates, page_image(page_id)"| G["6. SemMap"]
 ```
 
-- LeftJoin은 `assignment.detail_code`와 `detail.detail_code`에서 하이픈을 제거한 값으로 연결한다. null은 매칭하지 않으며, 대응 상세가 없는 마감 지정은 `detail=null`로 남긴다.
+- LeftJoin은 `assignment.detail_code`와 `detail.detail_code`에서 하이픈을 제거한 값으로 후보를 연결한다. 적용 관계를 확정하는 연산은 아니며, 시설·세대형·층 조건은 SemMap에서 확인한다. null은 매칭하지 않으며, 대응 상세가 없는 마감 지정은 `detail=null`로 남긴다.
+- 일반 Aggregate는 연결 후보를 `candidates` 배열 한 행으로 모은다. 후보가 없어도 빈 배열 한 행을 반환한다. CrossJoin은 각 단면 페이지에 그 배열을 붙이며 단면 페이지 수를 유지한다. 여기서는 모델을 호출하지 않는다.
+- SemMap은 단면 이미지 한 장과 후보 목록을 한 번에 받아 그 페이지의 결과 한 행을 반환한다. 페이지 내부 구간은 결과의 항목으로 기록하며, 별도 거실 구간 추출 단계는 없다.
 
 # Detail
 
@@ -59,7 +63,10 @@ SemFilter(
 
 ```python
 SemFilter(
-    instruction="단위세대의 실과 층별 바닥을 보여 주는 주단면도 페이지를 선택하라.",
+    instruction=(
+        "특정 단위세대형 내부의 실과 층별 바닥을 보여 주는 주단면도 페이지를 선택하라. "
+        "동 전체의 종·횡단면도와 표준 바닥 상세는 제외한다. 거실 표시 유무는 선택 조건이 아니다."
+    ),
     inputs=["title", "page_image"],
 )
 ```
@@ -99,7 +106,8 @@ SemExtract(
         "페이지에 직접 그려진 바닥 상세마다 상세기호와 재료 목록을 추출하라. "
         "detail_code는 원문대로 적고, materials는 마감면에서 아래로 한 층씩 순서대로 적어라. "
         "재료명과 주기·치수선의 두께를 materials에 함께 적고, 같은 층의 대안은 한 항목에 적어라. "
-        "읽지 못한 층은 null로 남기고, 순서·누락·기호를 확정하지 못한 사항은 missing에 적어라. "
+        "읽지 못한 층은 null로 남기고, 재료·순서·상세기호를 확정하지 못한 사항만 missing에 적어라. "
+        "두께 미표기는 누락으로 보지 마라. "
         "다른 도면을 가리키는 참조기호만 있으면 상세로 추출하지 마라."
     ),
     inputs=["page_image"],
@@ -116,28 +124,29 @@ SemExtract(
 )
 ```
 
-## 6. SemAggregate: 적용 조건을 확인하고 상세·단면의 재료 순서 비교
+## 6. SemMap: 단면 페이지별 적용 조건과 재료 순서 비교
 
 ```python
-SemAggregate(
+SemMap(
     instruction=(
-        "마감표가 지정한 거실 바닥 상세와 주단면도의 재료 종류·위아래 순서를 비교하라.\n"
-        "1. 모든 단면의 거실 바닥 구간마다 assignment/detail 후보의 적용 조건을 확인하라. "
-        "scope_label='공통'은 별도 조건이 없는 구간에 적용하고, 명시된 세대형·층 조건이 우선한다. "
-        "적용 조건이 불명확하거나 후보가 충돌하면 임의로 선택하지 마라.\n"
+        "이 단면 페이지의 거실 바닥을 candidates의 마감 지정·상세와 비교하라.\n"
+        "1. candidates는 상세기호만 같은 조합이다. 단면·assignment·detail의 title과 scope_label로 "
+        "시설·세대형·층의 적용 범위를 먼저 맞추고, 범위가 다른 지정·상세는 제외하라. '공통'도 해당 "
+        "시설 안에서만 적용한다. 남은 후보의 적용이 불명확하거나 서로 충돌하면 임의로 선택하지 마라.\n"
         "2. detail.materials와 단면의 실제 표기를 위에서 아래로 비교하라. 같은 재료의 표기 변형·명시된 "
-        "대안은 일치로 보고 두께 차이는 제외하라. 참조기호만으로 구성층을 추정하지 마라.\n"
-        "3. 적용이 확인된 구간에 재료나 순서 차이가 하나라도 있으면 '불일치', 비교 대상이 있고 "
+        "대안은 일치로 보고 두께 차이·미표기는 판정과 미확인 항목에서 제외하라. "
+        "참조기호만으로 구성층을 추정하지 마라.\n"
+        "3. 이 페이지에서 적용이 확인된 구간에 재료나 순서 차이가 있으면 '불일치', 비교 대상이 있고 "
         "모든 대상의 적용·재료·순서가 확인되어 같으면 '일치', 그 외에는 '확인 불가'로 답하라.\n"
-        "4. 판정과 관계없이 차이·미확인 사항을 모두 '차이·미확인 항목'에 남겨라. detail=null인 "
-        "마감 지정, 대상의 missing, 적용 조건 불명, 후보 충돌, 거실 구간 미표시, 판독 한계도 포함한다. "
-        "issue에는 해당 구간의 양쪽 재료 차이나 부족한 근거를 적고, 문제가 없으면 빈 배열로 답하라.\n"
-        "5. 출처는 detail.page_id와 단면 이미지의 page_id다. segment_no는 페이지별 거실 구간을 "
+        "4. 비교 대상의 차이·미확인 사항을 '차이·미확인 항목'에 남겨라. 적용 상세 부재, 재료·순서에 "
+        "관한 missing, 적용 불명·충돌, 거실 구간 미표시·판독 한계를 포함하되 제외된 후보는 보고하지 마라. "
+        "issue에는 양쪽 재료 차이나 부족한 근거를 적고, 문제가 없으면 빈 배열로 답하라.\n"
+        "5. 출처는 후보 detail.page_id와 현재 단면 이미지의 page_id다. segment_no는 이 페이지의 거실 구간을 "
         "위→아래, 같은 높이는 왼쪽부터 1부터 매겨라. 거실 구간 미확인 시 detail_page_id와 "
         "segment_no는 null, section_page_id는 해당 페이지로 남겨라. 그 밖의 미확인 출처도 null로 "
         "두고 issue에 이유를 적어라. 결론은 제공된 자료로 한정하라."
     ),
-    inputs=["assignment", "detail", "page_image"],
+    inputs=["title", "candidates", "page_image"],
     result_schema={
         "type": "object",
         "properties": {

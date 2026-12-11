@@ -89,6 +89,7 @@ def prepare(args):
         "timeout": args.timeout,
         "max_calls": args.max_calls,
         "max_input_chars": args.max_input_chars,
+        "workers": getattr(args, "workers", 4),
         "task": "use-case",
     }
     # Validate execution budgets without invoking preflight or a model.
@@ -123,6 +124,7 @@ def prepare(args):
         "rules": {c.id: asdict(c.rules) for c in variants},
         "rewrites": {c.id: {"applied": c.rewrite.applied, "skipped": c.rewrite.skipped} for c in variants},
         "ground_truth": case.documented_answer,
+        "page_ground_truth": case.page_answers if case.plan.nodes["G"].op == "SemMap" else {},
     }
     directory.mkdir(parents=True)
     for filename, text in (
@@ -148,6 +150,7 @@ def client_config(config):
         timeout=config["timeout"],
         max_calls=config["max_calls"],
         max_input_chars=config["max_input_chars"],
+        workers=config.get("workers", 4),
     )
 
 
@@ -238,6 +241,18 @@ def result_answer(store):
     if not steps or steps[-1]["status"] != "completed":
         return None
     rows = [json.loads(r["row_json"]) for r in store.data["rows"] if r["step_id"] == steps[-1]["step_id"]]
+    columns = json.loads(steps[-1]["columns_json"])
+    if {"page_id", "판정", "차이·미확인 항목"} <= set(columns):
+        # Report compatibility only; the primary SemMap output remains a table of pages.
+        verdicts = [r["판정"] for r in rows]
+        verdict = (
+            "불일치"
+            if "불일치" in verdicts
+            else "일치"
+            if verdicts and all(v == "일치" for v in verdicts)
+            else "확인 불가"
+        )
+        return {"판정": verdict, "차이·미확인 항목": [i for r in rows for i in r["차이·미확인 항목"]]}
     if len(rows) != 1:
         return None
     return {k: v for k, v in rows[0].items() if k != "reason"}
@@ -288,6 +303,35 @@ def assess_answer(answer, ground_truth):
     return "검수 대기", "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
 
 
+def page_assessments(store, ground_truth):
+    """Check every expected page, including matching pages with no issue citations."""
+    steps = sorted(store.data["steps"], key=lambda s: s["step_id"])
+    rows = [
+        json.loads(r["row_json"])
+        for r in store.data["rows"]
+        if steps and r["step_id"] == steps[-1]["step_id"]
+    ]
+    expected = {int(k): v for k, v in ground_truth.items()}
+    actual = {}
+    for row in rows:
+        actual.setdefault(row.get("page_id"), []).append(row)
+    results = {}
+    for page_id in sorted(set(expected) | set(actual)):
+        matches = actual.get(page_id, [])
+        if page_id not in expected:
+            verdict, reason = "오답", "GT 범위 밖 페이지"
+        elif not matches:
+            verdict, reason = "오답", "GT 페이지 누락"
+        elif len(matches) != 1:
+            verdict, reason = "오답", "페이지 결과 중복"
+        else:
+            verdict, reason = assess_answer(
+                {k: matches[0].get(k) for k in ("판정", "차이·미확인 항목")}, expected[page_id]
+            )
+        results[page_id] = {"review": verdict, "reason": reason}
+    return results
+
+
 def comparison(directory):
     manifest, state = read_study(directory)
     directory = Path(directory)
@@ -327,6 +371,10 @@ def comparison(directory):
                 if review and review["answer_sha256"] == digest(result_answer(store)):
                     row["review"] = review["verdict"]
                     row["review_reason"] = review["note"]
+                if manifest.get("page_ground_truth"):
+                    row["pages"] = page_assessments(store, manifest["page_ground_truth"])
+                    if any(p["review"] == "오답" for p in row["pages"].values()):
+                        row["review"], row["review_reason"] = "오답", "페이지별 GT 불일치 또는 범위 오류"
         rows.append(row)
     if all(row["complete_usage"] for row in rows) and rows[0]["total_tokens"] > 0:
         rows[1]["saving"] = 1 - rows[1]["total_tokens"] / rows[0]["total_tokens"]
@@ -352,6 +400,15 @@ def report_study(args):
     )
     conclusion += f" 답변 검수: V0 {rows[0]['review']}, AUTO {rows[1]['review']}."
     text = "\n".join([*lines, "", conclusion, ""])
+    if any(row.get("pages") for row in rows):
+        page_lines = ["", "| 계획 | PDF 쪽 | 페이지별 검수 | 근거 |", "| --- | --- | --- | --- |"]
+        for row in rows:
+            for page_id, review in row.get("pages", {}).items():
+                page_lines.append(f"| {row['plan']} | {page_id} | {review['review']} | {review['reason']} |")
+        text += "\n".join(page_lines) + "\n"
+    details = Path(args.directory) / "report-details.md"
+    if details.is_file():
+        text += "\n" + details.read_text(encoding="utf-8").rstrip() + "\n"
     (Path(args.directory) / "report.md").write_text(text, encoding="utf-8")
     write_json(Path(args.directory) / "comparison.json", rows)
     print(text)
@@ -372,6 +429,10 @@ def review_study(args):
     if store.data["run"]["status"] != "completed":
         raise ValueError("Cannot mark an incomplete run as reviewed")
     automatic, _ = assess_answer(result_answer(store), manifest["ground_truth"])
+    if manifest.get("page_ground_truth") and any(
+        p["review"] == "오답" for p in page_assessments(store, manifest["page_ground_truth"]).values()
+    ):
+        automatic = "오답"
     if args.verdict not in {"정답", "오답"} or (args.verdict == "정답" and automatic == "오답"):
         raise ValueError("A definite verdict/citation/schema error cannot be marked correct")
     state["reviews"][variant] = {
@@ -403,6 +464,7 @@ def add_parser(sub):
     prepare_parser.add_argument("--timeout", type=float, default=180)
     prepare_parser.add_argument("--max-calls", type=int, default=5000)
     prepare_parser.add_argument("--max-input-chars", type=int, default=300000)
+    prepare_parser.add_argument("--workers", type=int, default=4)
     prepare_parser.add_argument("--encoding", default="o200k_base")
     prepare_parser.add_argument("--image-profile", choices=[p.name for p in PROFILES], required=True)
     prepare_parser.add_argument("--uncertainty", type=float, default=0.25)

@@ -9,10 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from ..prompts import PromptBook, dumps  # noqa: F401 -- public compatibility exports
-
-VISION_SOURCE = "https://developers.openai.com/api/docs/guides/images-vision"
-COUNTING_SOURCE = "https://developers.openai.com/api/docs/guides/token-counting"
+from ..prompts import dumps
 
 
 @dataclass(frozen=True)

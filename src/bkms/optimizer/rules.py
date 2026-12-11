@@ -47,7 +47,7 @@ def classification_instruction(conditions, names):
     return (
         "각 조건을 독립적으로 판정하고 false도 포함해 조건마다 records에 정확히 한 건을 반환하라.\n"
         f"레코드 필드는 {json.dumps(names, ensure_ascii=False)} 대응을 사용하라.\n"
-        "각 조건의 판정, 근거, sufficient와 missing을 기록하라. "
+        "각 조건의 판정, 근거, sufficient를 기록하라. "
         "바깥 reason은 요약하고, 하나라도 불충분하면 바깥 evidence.sufficient=false로 답하라.\n"
         "조건 목록: " + json.dumps(conditions, ensure_ascii=False)
     )
@@ -83,7 +83,7 @@ def _cascade(result):
                 "first": "text",
                 "fallback": "image",
                 "max_image_attempts": 1,
-                "uncertain": "not sufficient or nonempty missing",
+                "uncertain": "not sufficient",
                 "forward_previous_answer": False,
             }
             result.report(
@@ -134,9 +134,7 @@ def _filter_fusion(result, max_instruction_chars):
                 "filter_fusion", ids, "Generated instruction exceeds the configured character limit"
             )
             continue
-        evidence = _object(
-            {"sufficient": {"type": "boolean"}, "missing": {"type": "array", "items": {"type": "string"}}}
-        )
+        evidence = _object({"sufficient": {"type": "boolean"}})
         schema = _object(
             {
                 names["predicate_id"]: {"type": "string", "enum": [c["predicate_id"] for c in conditions]},

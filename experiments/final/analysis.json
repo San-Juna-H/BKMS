@@ -1,0 +1,422 @@
+{
+  "scope": "regression on previously selected section candidates; not full-document rerun",
+  "variants": {
+    "V0": {
+      "run_id": "dad114929f01457f8f208ab0ef5a4051",
+      "selected_pages": [
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152
+      ],
+      "rejected_pages": [
+        153,
+        161,
+        168,
+        174,
+        181,
+        188,
+        197,
+        205
+      ],
+      "gt_verdict_matches": 13,
+      "gt_citation_set_matches": 13,
+      "missing_citations": [],
+      "extra_citations": [],
+      "full_answer_review": "정답",
+      "pages": {
+        "140": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "e696ddf0790fd98d1e85c2979c85ebac3accf975a1f3419930f4c4dae48fa342"
+        },
+        "141": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "dd2683416619fd6735d1d2b8a95cea8b083202ecdc0ae9f906a5822d892f8dd3"
+        },
+        "142": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "b6ad52e3069251339d9279174f7f370591ac0032f78ea3d9fb1b1544dc6f9a75"
+        },
+        "143": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "af3d509ddb1cc512c87729dbcfcbdb5447ae405efd9d4e59e500f5f3da9b7c87"
+        },
+        "144": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "e23d8f9aa37860f7b608524a2d316a19dc0d85a9b0826b84a3a75d5194893d30"
+        },
+        "145": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "87f3b90adcb266e4f6cb4847a24f965f81d1d7af15f63bea5963dc0e72012a6b"
+        },
+        "146": {
+          "prediction": "불일치",
+          "gt": "불일치",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "09e7e49eae3992cce4c7c41ef7f74f7bcccce1463bdcc212d1630caca7833f84"
+        },
+        "147": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "2c130fe1ae679d2fa4533da8a49a67aabec981cff2749f9f3291896c69b2b7d3"
+        },
+        "148": {
+          "prediction": "불일치",
+          "gt": "불일치",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "2a54b96d12dbe74db745651dff41ba9e1d1d655fc8bc3417516eada562c7f15e"
+        },
+        "149": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "7dff98c6a7263b351fc842666436b61929f55863e12e95863d8ddad41c1d7e97"
+        },
+        "150": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "db17353c80ba0d09bdab66572ddeaa7e059476ced9b72d2161c14852c70d16bd"
+        },
+        "151": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "346911a49e9f88cac612dd179b4e31b8ad08502b2307cd4495d9ed5d944950ef"
+        },
+        "152": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "148651e7e5e5cfa71041a33ff8015834d3f63a0f2c1176b5e6d72d9bac866152"
+        }
+      },
+      "stages": {
+        "S": {
+          "calls": 21,
+          "input_tokens": 244729,
+          "output_tokens": 1510,
+          "total_tokens": 246239
+        },
+        "G": {
+          "calls": 13,
+          "input_tokens": 165390,
+          "output_tokens": 2203,
+          "total_tokens": 167593
+        }
+      },
+      "usage": {
+        "run_id": "dad114929f01457f8f208ab0ef5a4051",
+        "status": "completed",
+        "model": "gpt-6.1-terra",
+        "reasoning_effort": "low",
+        "strategy": "image",
+        "task": "prompt-regression",
+        "calls": 34,
+        "failed_calls": 0,
+        "image_calls": 34,
+        "unmetered_calls": 0,
+        "input_tokens": 410119,
+        "cached_input_tokens": 225536,
+        "output_tokens": 3713,
+        "total_tokens": 413832
+      },
+      "record_sha256": "e900d1084b26ad4d5ca0fc969b3fd2733499502812092850b55f5371cf7befe5"
+    },
+    "V6": {
+      "run_id": "4cb75af37592470ab1d2b20325bd7d24",
+      "selected_pages": [
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152
+      ],
+      "rejected_pages": [
+        161,
+        168,
+        174,
+        181,
+        188,
+        197,
+        205
+      ],
+      "gt_verdict_matches": 13,
+      "gt_citation_set_matches": 13,
+      "missing_citations": [],
+      "extra_citations": [],
+      "full_answer_review": "정답",
+      "pages": {
+        "140": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "6683b06bc3fdf71164e07b945b688da411cdbb11923273fbbb1e3ef70668e235"
+        },
+        "141": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "bf72d5dad022d109d96485a954a44603d69d85fd71e106f2a5a884c6064aa046"
+        },
+        "142": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "15d684e19c5cd90b6602ebdfa58baf69552333c0c706d8fdda2d7feeee611195"
+        },
+        "143": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "3a08235eb43bf36ff58a90853d661462f2f355cd5a05dc37470c916dc6e44e1c"
+        },
+        "144": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "fa77617595b98f84afef8b0374d7160e39ff30c01451f4dc87c38937ee69c5c9"
+        },
+        "145": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "472212fcda5a1d1819559bd6ea93c6ed4705b165b4694f25a5ca048499fe65d3"
+        },
+        "146": {
+          "prediction": "불일치",
+          "gt": "불일치",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "417d5f2972b06e2d526220d03f8a02919f19ee018c4660f30109ef9380cfd744"
+        },
+        "147": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "7d761ff890af32517acd92f4609f8e86b41a9d3591d440897bab6ab64de463b3"
+        },
+        "148": {
+          "prediction": "불일치",
+          "gt": "불일치",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "746af1b6bef2ca465a7f6b0899cd6993686d4dffc0da747a44b3fb0b0dc4d2f6"
+        },
+        "149": {
+          "prediction": "확인 불가",
+          "gt": "확인 불가",
+          "automatic": [
+            "검수 대기",
+            "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "ffef934f10125fcd59b8dc1354b0417c9004036273aa7d1dff8b4e90e3754161"
+        },
+        "150": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "4ba9e13c034df273eb940d72dca5fd31240accc0ee2be5b42e1220a31c21aaba"
+        },
+        "151": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "db06269b322472d9e64ecb61f9f7511b000ca26f8413634af8316aad58be3397"
+        },
+        "152": {
+          "prediction": "일치",
+          "gt": "일치",
+          "automatic": [
+            "정답",
+            "판정·항목·출처·설명 전체 일치"
+          ],
+          "semantic_review": "정답",
+          "note": "판정·출처·구간 일치. 일치 페이지는 항목 없음; 불일치 2쪽은 PE필름 추가와 바닥완충재/비드법보온판 차이, 미확인 4쪽은 거실 미표시로 의미 대조 완료.",
+          "answer_sha256": "a28257a41922ebbe6ef4746b0b304daf8895a9e241086313ba726ae57f8926e5"
+        }
+      },
+      "stages": {
+        "R_classification": {
+          "calls": 20,
+          "input_tokens": 244219,
+          "output_tokens": 4999,
+          "total_tokens": 249218
+        },
+        "G": {
+          "calls": 13,
+          "input_tokens": 169612,
+          "output_tokens": 2137,
+          "total_tokens": 171749
+        }
+      },
+      "usage": {
+        "run_id": "4cb75af37592470ab1d2b20325bd7d24",
+        "status": "completed",
+        "model": "gpt-6.1-terra",
+        "reasoning_effort": "low",
+        "strategy": "image",
+        "task": "prompt-regression",
+        "calls": 33,
+        "failed_calls": 0,
+        "image_calls": 33,
+        "unmetered_calls": 0,
+        "input_tokens": 413831,
+        "cached_input_tokens": 228096,
+        "output_tokens": 7136,
+        "total_tokens": 420967
+      },
+      "record_sha256": "f64e8aa865066a3b69b1c2e1c7074835521b20f348757c0574559896464344cd"
+    }
+  }
+}

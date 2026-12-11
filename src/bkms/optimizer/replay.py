@@ -1,7 +1,7 @@
 """Offline relational replay with supplied semantic answers; never invokes a model.
 
 This checks wiring and bag semantics under fixed answers, not semantic equivalence
-of different prompts. SemAggregate is a boundary: capture its input, do not answer it.
+of different prompts. Final SemMap/SemAggregate inputs are captured, not answered.
 """
 
 from __future__ import annotations
@@ -122,7 +122,6 @@ def relational_rows(node, incoming, schemas, sources):
 @dataclass
 class Replay:
     rows: dict = field(default_factory=dict)
-    aggregate_inputs: dict = field(default_factory=dict)
     semantic_inputs: dict = field(default_factory=dict)
     uncertain: dict = field(default_factory=dict)
 
@@ -153,10 +152,12 @@ def replay(plan, sources, *, filter_answer, extract_answer):
         missing = uncertain_null_keys(node, incoming)
         if node.op in RELATIONAL_OPS:
             output = relational_rows(node, incoming, schemas, sources)
-        elif node.op == "SemAggregate":
+        elif node.op in {"SemAggregate", "SemMap"}:
             if any(node_id in other.inputs for other in plan.nodes.values()):
-                raise ValueError("Replay stops before SemAggregate; downstream execution is unsupported")
-            result.aggregate_inputs[node_id] = copy.deepcopy(rows)
+                raise ValueError(
+                    "Replay stops before final semantic evaluation; downstream execution is unsupported"
+                )
+            result.semantic_inputs[node_id] = copy.deepcopy(rows)
             output = []  # No fabricated final answer.
         elif node.op == "SemFilter":
             result.semantic_inputs[node_id] = copy.deepcopy(rows)
@@ -181,7 +182,7 @@ def replay(plan, sources, *, filter_answer, extract_answer):
                             f["predicate_id"]: condition["predicate_id"],
                             f["decision"]: filter_answer(condition["instruction"], copy.deepcopy(row)),
                             f["reason"]: "Fixed GT label; no model call",
-                            f["evidence"]: {"sufficient": True, "missing": []},
+                            f["evidence"]: {"sufficient": True},
                         }
                         for condition in classifier["conditions"]
                     ]

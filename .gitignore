@@ -22,7 +22,6 @@ __pycache__/
 /ref/*
 !/ref/snusemo/
 
-# Offline previews can be regenerated; measured model runs remain versioned.
-/experiments/optimizer_preview/
-/experiments/optimizer_use_case/
-/experiments/optimizer_token_plan/
+# Only the final submission results are versioned.
+/experiments/*
+!/experiments/final/
