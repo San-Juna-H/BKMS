@@ -1,6 +1,6 @@
-# 1. 비교할 실행 계획
+# 1. 실행 계획과 결과
 
-- [거실 바닥 재료 비교 질의](<Use Case.md>)를 PDF 전체 669쪽에서 총 5회 실행한다. 기준선 V0와 [논리적·물리적 최적화](Optimizer.md)의 $2\times2$ 조합을 비교한다.
+- [거실 바닥 재료 비교 질의](<Use Case.md>)를 PDF 전체 669쪽에서 계획별로 한 번씩 총 5회 실행했다. 기준선 V0와 [논리적·물리적 최적화](Optimizer.md)의 $2\times2$ 조합을 비교한다.
 
 | 물리적 최적화 ↓ / 논리적 최적화 → | Filter Fusion | Filter–Extract Fusion |
 | --- | --- | --- |
@@ -12,27 +12,29 @@
 
 ## 정밀도와 재현율 비교표
 
-- 각 칸에 **Precision(%) / Recall(%)** 순서로 적는다. [단계별 채점 기준](#단계별-정밀도와-재현율)에 따라 쪽 정확도는 보조 지표로 기록한다.
+- 각 칸은 [단계별 자동 채점](#단계별-정밀도와-재현율)의 **Precision(%) / Recall(%)** 값이다. G는 불일치 검출 기준이다.
 
 | 실험 | M 마감표 | D 상세도 | S 주단면도 | ME 마감 지정 | DE 바닥 재료 | G 최종 판정 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| V0 | | | | | | |
-| V1 | | | | | | |
-| V2 | | | | | | |
-| V3 | | | | | | |
-| V4 | | | | | | |
+| V0 | 100 / 100 | 20 / 100 | 100 / 100 | 100 / 100 | 83.33 / 83.33 | 100 / 100 |
+| V1 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| V2 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 83.33 / 83.33 | 100 / 100 |
+| V3 | 100 / 100 | 75 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| V4 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 88.89 / 88.89 | 100 / 100 |
 
 ## 비용
 
 | 실험 | 실행 계획 | LLM 호출 수 | 입출력 토큰 합계 | 실행시간 (초) |
 | --- | --- | ---: | ---: | ---: |
-| V0 | Original | | | |
-| V1 | Batch + Filter Fusion | | | |
-| V2 | Batch + Filter–Extract Fusion | | | |
-| V3 | Cascade + Filter Fusion | | | |
-| V4 | Cascade + Filter–Extract Fusion | | | |
+| V0 | Original | 2,036 | 23,835,063 | 3,048.43 |
+| V1 | Batch + Filter Fusion | 139 | 3,493,338 | 815.83 |
+| V2 | Batch + Filter–Extract Fusion | 405 | 10,193,786 | 1,338.60 |
+| V3 | Cascade + Filter Fusion | 703 | 7,869,137 | 1,472.20 |
+| V4 | Cascade + Filter–Extract Fusion | 2,038 | 22,219,769 | 2,844.83 |
 
-- 실행별 측정값을 적는다. 미측정 칸은 비워 둔다.
+- **V1**은 여섯 단계에서 정밀도와 재현율이 모두 100%였다. V0 대비 호출 수가 93.17%, 총 토큰이 85.34%, 실행시간이 73.24% 줄었다.
+- 다섯 계획 모두 단면 13쪽의 판정이 GT와 같았다. 각 계획에서 7건은 일치, 2건은 불일치(146·148쪽), 4건은 확인 불가였다. 근거 문구의 완전 일치는 별도 지표다.
+- [실행 보고서](../experiments/final/report.md)와 [채점 세부 내역](../experiments/final/comparison.json)에 실측값을 기록했다. 같은 도면과 질의에 계획별로 한 번씩 실행한 결과다.
 
 # 2. 입력과 호출 수
 
@@ -114,15 +116,15 @@ $$
 
 ## 실행 명령
 
-- `study prepare`는 모델 호출 없이 입력을 검사하고 새 디렉터리에 다섯 계획과 프롬프트를 저장한다.
+- `study prepare`는 모델 호출 없이 입력을 검사하고 새 디렉터리에 다섯 계획과 프롬프트를 저장한다. 아래 예시는 완료된 실험을 보존하기 위해 별도 경로를 쓴다.
 - **`study run`은 실제 모델을 호출한다.** V0부터 V4까지 한 번씩 실행하고 비교표를 작성한다.
 
 ```bash
-uv run bkms study prepare --directory experiments/final
-uv run bkms study run --directory experiments/final
+uv run bkms study prepare --directory experiments/new-study
+uv run bkms study run --directory experiments/new-study
 ```
 
-- 저장된 결과로 보고서만 다시 만들 때는 `uv run bkms study report --directory experiments/final`을 실행한다.
+- 로컬에 원본 호출 기록이 있을 때 제출용 보고서를 다시 만들려면 `uv run bkms study report --directory experiments/final`을 실행한다.
 
 ## 오류 처리
 
@@ -134,4 +136,4 @@ uv run bkms study run --directory experiments/final
 
 - `experiments/final/runs/`에 실행별 JSON을 저장한다. `step_id`로 단계와 호출을 연결하고 `logical_id`로 최초 호출과 재호출을 대조한다.
 - `report.md`는 비교표와 쪽별 검수 결과를, `comparison.json`은 실행 ID와 단계별 점수를 담는다.
-- 자동 채점은 공백과 유니코드 표기를 정규화한다. 단위·문구만 다른 결과는 원본으로 검수한 뒤 1절에 최종 점수를 적는다.
+- 자동 채점은 공백과 유니코드 표기를 정규화한다. 원본 대조 결과는 자동 점수와 구분한다. 사람의 최종 검수는 아직 기록하지 않았다.

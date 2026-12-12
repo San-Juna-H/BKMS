@@ -2,6 +2,7 @@
 
 - BKMS는 아파트 거실 바닥의 마감 지정과 상세도를 연결하고 주단면도의 재료·층 순서와 비교한다.
 - [질의와 단계별 정답표](<docs/Use Case.md>) · [연산자와 프롬프트](<docs/Semantic Operators.md>) · [최적화 규칙](docs/Optimizer.md) · [실험 계획](docs/Experiments.md)
+- [본실험 결과](docs/Experiments.md#1-실행-계획과-결과)에서 V1이 139회 호출로 여섯 단계의 정밀도와 재현율을 모두 100%로 기록했다.
 
 # 실행 준비
 
@@ -22,11 +23,11 @@ uv run python -m unittest discover -s tests
 - `study prepare`는 새 디렉터리에 입력 설정·계획·프롬프트를 저장한다. **`study run`은 실제 모델을 호출한다.**
 
 ```bash
-uv run bkms study prepare --directory experiments/final
-uv run bkms study run --directory experiments/final
+uv run bkms study prepare --directory experiments/new-study
+uv run bkms study run --directory experiments/new-study
 ```
 
-- 결과는 `experiments/final/report.md`와 `comparison.json`에 저장된다. 중단된 실행은 자동으로 재개되지 않는다.
+- 예시의 `experiments/new-study`는 새 경로여야 한다. 중단된 실행은 자동으로 재개되지 않는다.
 - 선택 사항인 오프라인 토큰 추정에는 `uv sync --locked --extra optimizer`로 설치하는 `tiktoken`이 필요하다. 입력 형식과 옵션은 `uv run --extra optimizer bkms study prepare --help`에서 확인한다.
 
 ## 개별 계획 확인
@@ -53,4 +54,4 @@ uv run bkms report --run-id RUN_ID
 | `config.py`, `study.py`, `evaluation.py` | 실행 설정, 실험 관리, 단계별 채점과 보고서 작성 |
 
 - DataFrame 기반 연산자 구조는 수업 실습용 엔진 `snusemo`를 참고했다.
-- 원본 PDF·SQLite·개별 실행 기록은 로컬에 보관한다. 실험 결과 중 `experiments/final/`만 버전 관리한다.
+- 원본 PDF·SQLite·호출 원문은 로컬에 보관한다. 제출용 보고서와 실행 설정, 쪽별 결과는 `experiments/final/`에 있다.
