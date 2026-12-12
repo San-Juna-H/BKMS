@@ -12,12 +12,13 @@ from pathlib import Path
 import pymupdf
 from jsonschema import Draft202012Validator
 
+from ..prompts import payload_for_rows
 from ..source import sha256_file
 from . import candidates
-from .rules import subset_classifier
+from .plan import SEMANTIC_OPS, input_specs
+from .rules import batch_request, subset_classifier
 from .token_cost import (
     PROFILES,
-    choose,
     count_call,
     summarize,
     weight,
@@ -55,37 +56,69 @@ def load_evidence(case, database, pdf, dpi):
 
 def payload_for(node, rows, pages, mode):
     images, payload = [], []
+    specs = input_specs(node)
     for row in rows:
-        selected = {}
-        for name in node.params["fields"]:
-            media = node.params.get("media", {}).get(name)
-            if media is None:
-                selected[name] = row[name]
-                continue
-            key = row[media["key"]]
-            if key is None:  # Aggregate's structured row has no image attachment.
-                continue
-            page = pages[key]
-            identity = {"page_id": key, "page_no": page["page_no"]}
-            if mode == "text":
-                selected["page_text"] = {
-                    **identity,
-                    "text": page["page_text"] or "",
-                    "ocr_status": page["ocr_status"],
-                }
-            else:
-                if key not in images:
-                    images.append(key)
-                selected[name] = {**identity, "attachment": images.index(key) + 1}
-        payload.append(selected)
-    return (payload if node.op == "SemAggregate" else payload[0]), images
+        values = {}
+        for side, fields, media in specs:
+            source = row[side] if side else row
+            selected = {}
+            for name in fields:
+                if name not in media:
+                    selected[name] = source[name]
+                    continue
+                key = source[media[name]["key"]]
+                if key is None:
+                    continue
+                page = pages[key]
+                identity = {"page_id": key, "page_no": page["page_no"]}
+                if mode == "text":
+                    selected["page_text"] = {
+                        **identity,
+                        "text": page["page_text"] or "",
+                        "ocr_status": page["ocr_status"],
+                    }
+                else:
+                    if key not in images:
+                        images.append(key)
+                    selected[name] = {**identity, "attachment": images.index(key) + 1}
+            values[side] = selected
+        payload.append(values if node.op == "SemJoin" else values[None])
+    return payload_for_rows(node, payload), images
 
 
-def sample_answer(node, row, case, trace, *, full_extraction=False):
+def sample_answer(node, row, case, trace):
     sufficient = {"sufficient": True}
     labels = {case.plan.nodes[key].params["instruction"]: set(ids) for key, ids in case.filter_ids.items()}
-    if node.op == "SemFilter":
+    if node.params.get("row_batch"):
+        single = copy.deepcopy(node)
+        for field in ("row_batch", "batch_size", "answer_schema"):
+            single.params.pop(field, None)
+        answer = {
+            "items": [
+                {"row_id": i, **sample_answer(single, source, case, trace)} for i, source in enumerate(row, 1)
+            ],
+            "reason": "",
+        }
+    elif node.params.get("batch_size"):
+        conditions = json.loads(node.params["instruction"])
+        answer = {
+            "records": [
+                {
+                    "page_id": r["page_id"],
+                    "predicate_id": c["predicate_id"],
+                    "decision": r["page_id"] in labels[c["instruction"]],
+                    "reason": "",
+                    "evidence": sufficient.copy(),
+                }
+                for r in row
+                for c in conditions
+            ],
+            "reason": "",
+        }
+    elif node.op == "SemFilter":
         answer = {"decision": row["page_id"] in labels[node.params["instruction"]], "reason": ""}
+    elif node.op == "SemJoin":
+        answer = {"decision": trace.join_decisions[node.id][json.dumps(row, sort_keys=True)], "reason": ""}
     elif node.op == "SemAggregate":
         answer = {"result": case.documented_answer, "reason": ""}
     elif node.op == "SemMap":
@@ -105,20 +138,19 @@ def sample_answer(node, row, case, trace, *, full_extraction=False):
             "reason": "",
         }
     else:
-        if full_extraction:
-            records = case.extracted[node.params["restriction"]["origin"]][row["page_id"]]
-        else:
-            fields = node.params["record_schema"]["properties"]
-            records = [
-                {key: item[key] for key in fields}
-                for item in trace.rows[node.id]
-                if item["page_id"] == row["page_id"]
-            ]
+        fields = node.params["record_schema"]["properties"]
+        records = [
+            {key: item[key] for key in fields}
+            for item in trace.rows[node.id]
+            if item["page_id"] == row["page_id"]
+        ]
         answer = {"records": records, "reason": ""}
+        if fused := node.params.get("filter_extract"):
+            answer["decision"] = row["page_id"] in labels[fused["condition"]]
     return {"answer": answer, "evidence": sufficient}
 
 
-def planned_calls(candidate, case, book, pages, max_input_chars=None):
+def planned_calls(candidate, case, book, pages):
     """Instantiate prompts from supplied operator outputs, with retry probabilities.
 
     Fused Cascade assumes independent uncertainty per condition and rechecks only
@@ -128,9 +160,11 @@ def planned_calls(candidate, case, book, pages, max_input_chars=None):
     plan = candidate.rewrite.plan
     trace, calls = case.run(plan), []
 
-    def add(node, rows, mode, phase, routing, *, full_extraction=False):
+    def add(node, rows, mode, phase, routing):
         payload, images = payload_for(node, rows, pages, mode)
-        sample = sample_answer(node, rows[0] if rows else None, case, trace, full_extraction=full_extraction)
+        sample = sample_answer(
+            node, rows if node.params.get("batch_size") else (rows[0] if rows else None), case, trace
+        )
         Draft202012Validator(book.answer_schema(node)).validate(sample["answer"])
         calls.append(
             {
@@ -141,7 +175,7 @@ def planned_calls(candidate, case, book, pages, max_input_chars=None):
                 "weight": routing,
                 "image_ids": images,
                 "input_json": payload,
-                "prompt": book.render(node, payload),
+                "prompt": book.render(node, payload, mode=mode),
                 "sample_output": sample,
                 "output_basis": "Supplied workload and final GT with empty reason placeholders",
             }
@@ -149,64 +183,40 @@ def planned_calls(candidate, case, book, pages, max_input_chars=None):
 
     for node_id in plan.order():
         node = plan.nodes[node_id]
-        if node.op == "SemAggregate":
-            add(node, trace.semantic_inputs[node_id], "image", "aggregate", {"kind": "always"})
+        if node.op not in SEMANTIC_OPS:
             continue
-        if node.op == "SemMap":
-            for row in trace.semantic_inputs[node_id]:
-                add(node, [row], "image", "map", {"kind": "always"})
+        inputs = trace.semantic_inputs[node_id]
+        if size := node.params.get("batch_size"):
+            for group in itertools.batched(inputs, size):
+                wire, _ = batch_request(node, group, book)
+                visual = any("page_image" in fields for _, fields, _ in input_specs(node))
+                add(wire, group, "image" if visual else "text", "batch", {"kind": "always"})
             continue
-        if node.op not in {"SemFilter", "SemExtract"}:
-            continue
-        for row in trace.semantic_inputs[node_id]:
-            cascade = node.params.get("strategy") == "cascade"
-            restriction = node.params.get("restriction")
-            retry = None
-            if restriction:
-                retry = copy.deepcopy(node)
-                retry.params.update(
-                    instruction=restriction["fallback"]["instruction"],
-                    fields=restriction["fallback"]["fields"],
-                )
-                payload, _ = payload_for(node, [row], pages, "image")
-                over_limit = max_input_chars is not None and len(book.render(node, payload)) > max_input_chars
-                if trace.uncertain[restriction["key_relation"]] or over_limit:
+        groups = [inputs] if node.op == "SemAggregate" else ([row] for row in inputs)
+        for group in groups:
+            visual = any(
+                "page_image" in fields
+                and (row[side] if side else row)[media["page_image"]["key"]] is not None
+                for row in group
+                for side, fields, media in input_specs(node)
+            )
+            strategy = node.params.get("strategy", "image")
+            mode = "image" if visual and strategy == "image" else "text"
+            add(node, group, mode, "initial", {"kind": "always"})
+            if strategy != "cascade" or not visual:
+                continue
+            classifier = node.params.get("classification")
+            count = len(classifier["conditions"]) if classifier else 1
+            for size in range(1, count + 1):
+                for indices in itertools.combinations(range(count), size):
+                    retry = subset_classifier(node, indices) if classifier else node
                     add(
                         retry,
-                        [row],
+                        group,
                         "image",
-                        "restriction_fallback",
-                        {"kind": "always"},
-                        full_extraction=True,
+                        "cascade_image",
+                        {"kind": "uncertain_subset", "size": size, "conditions": count},
                     )
-                    continue
-            add(node, [row], "text" if cascade else "image", "initial", {"kind": "always"})
-            if cascade:
-                count = (
-                    len(node.params["classification"]["conditions"]) if "classification" in node.params else 1
-                )
-                for size in range(1, count + 1):
-                    for indices in itertools.combinations(range(count), size):
-                        retry = subset_classifier(node, indices) if "classification" in node.params else node
-                        add(
-                            retry,
-                            [row],
-                            "image",
-                            "cascade_image",
-                            {"kind": "uncertain_subset", "size": size, "conditions": count},
-                        )
-            if restriction:
-                known_missing = any(
-                    r.get("missing") for r in sample_answer(node, row, case, trace)["answer"]["records"]
-                )
-                add(
-                    retry,
-                    [row],
-                    "image",
-                    "restriction_retry",
-                    {"kind": "always" if known_missing else "restriction_retry"},
-                    full_extraction=True,
-                )
     return calls
 
 
@@ -218,15 +228,11 @@ def compare(
     encoding,
     assumptions,
     uncertainty=0.25,
-    restriction_retry=0.0,
     max_input_chars=None,
 ):
     if max_input_chars is not None and max_input_chars < 1:
         raise ValueError("max_input_chars must be positive")
-    calls = {
-        candidate.id: planned_calls(candidate, case, book, pages, max_input_chars)
-        for candidate in candidates(case.plan)
-    }
+    calls = {candidate.id: planned_calls(candidate, case, book, pages) for candidate in candidates(case.plan)}
     results = []
     for profile in PROFILES:
         counts = {
@@ -234,32 +240,31 @@ def compare(
             for key, values in calls.items()
         }
 
-        def estimates(q, retry, costs=counts):
-            rows = [{"id": key, **summarize(values, costs[key], q, retry)} for key, values in calls.items()]
-            baseline = rows[0]["total"]
-            for row in rows:
-                row["saving"] = 1 - row["total"] / baseline
-                row["input_limit_exceeded"] = sorted(
-                    {
-                        c["node"]
-                        for c in calls[row["id"]]
-                        if max_input_chars is not None
-                        and len(c["prompt"]) > max_input_chars
-                        and weight(c, q, retry) > 0
-                    }
-                )
-                row["feasible"] = not row["input_limit_exceeded"]
-            return rows
-
-        main = estimates(uncertainty, restriction_retry)
+        estimates = []
+        for key, values in calls.items():
+            totals = summarize(values, counts[key], uncertainty)
+            over_limit = sorted(
+                {
+                    call["node"]
+                    for call in values
+                    if max_input_chars is not None
+                    and len(call["prompt"]) > max_input_chars
+                    and weight(call, uncertainty) > 0
+                }
+            )
+            estimates.append(
+                {"id": key, **totals, "input_limit_exceeded": over_limit, "feasible": not over_limit}
+            )
+        baseline = estimates[0]["total"]
+        for row in estimates:
+            row["saving"] = 1 - row["total"] / baseline if baseline else None
         results.append(
             {
                 "profile": asdict(profile),
                 "images": {
                     key: profile.count(value["width"], value["height"]) for key, value in images.items()
                 },
-                "auto": choose(main),
-                "candidates": main,
+                "candidates": estimates,
                 "per_call_tokens": counts,
             }
         )

@@ -3,41 +3,23 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import platform
 import sys
 import tomllib
 from dataclasses import asdict
-from importlib.metadata import version
 from pathlib import Path
 
-from .codex import CodexClient, CodexConfig
+from .codex import IMAGE_DETAIL, CodexClient
+from .config import DEFAULTS, client_config, code_hash, environment
 from .core import Context
+from .evaluation import score_stages
 from .executor import execute_plan
-from .optimizer import candidates
+from .optimizer.rules import VARIANTS, optimize
 from .optimizer.use_case import build_plan
 from .prompts import PromptBook
 from .semantic import ROUTING_POLICY
 from .source import PageSource, load_pages
 from .store import Store, dumps
-
-DEFAULTS = {
-    "database": "data/draft.sqlite",
-    "runs_dir": "experiments/runs",
-    "pdf": "data/sample.pdf",
-    "model": "gpt-6.1-terra",
-    "reasoning_effort": "low",
-    "strategy": "image",
-    "task": "use-case",
-    "dpi": 300,
-    "timeout": 180,
-    "max_calls": 5000,
-    "max_input_chars": 300000,
-    "workers": 4,
-    "codex": "codex",
-    "document": "docs/Use Case.md",
-    "operators": "docs/Semantic Operators.md",
-    "variant": "V0",
-}
+from .study import add_parser, dispatch
 
 
 def parse_pages(value):
@@ -55,17 +37,6 @@ def parse_pages(value):
     return sorted(values)
 
 
-def code_hash():
-    h = hashlib.sha256()
-    root = Path(__file__).parent
-    for p in sorted(root.rglob("*")):
-        if not p.is_file() or p.suffix not in {".py", ".md"}:
-            continue
-        h.update(str(p.relative_to(root)).encode())
-        h.update(p.read_bytes())
-    return h.hexdigest()
-
-
 def run(args):
     config = dict(DEFAULTS)
     loaded = {}
@@ -79,20 +50,20 @@ def run(args):
         value = getattr(args, key, None)
         if value is not None:
             config[key] = value
-    if config["task"] != "use-case" or config["strategy"] not in {"text", "image", "cascade"}:
+    if config["task"] != "use-case" or config["strategy"] not in {"image", "cascade", "batch"}:
         raise ValueError("Invalid task or strategy")
-    if config["variant"] not in {f"V{i}" for i in range(8)}:
-        raise ValueError("Variant must be V0 through V7")
+    if config["variant"] not in VARIANTS:
+        raise ValueError("Variant must be V0 through V4")
     book = PromptBook(config["operators"])
-    plan = candidates(build_plan(Path(config["document"]).read_text()))[int(config["variant"][1])]
-    strategy = "cascade" if plan.rules.cascade else "image"
-    if (getattr(args, "strategy", None) is not None or "strategy" in loaded) and config[
-        "strategy"
-    ] != strategy:
+    rules = VARIANTS[config["variant"]]
+    rewrite = optimize(build_plan(Path(config["document"]).read_text()), rules)
+    strategy = rules.strategy
+    explicit_strategy = getattr(args, "strategy", None) is not None or "strategy" in loaded
+    if explicit_strategy and config["strategy"] != strategy:
         raise ValueError("Use Case strategy conflicts with the selected variant")
     config.update(
-        plan=plan.rewrite.plan.to_dict(),
-        applied=plan.rewrite.applied,
+        plan=rewrite.plan.to_dict(),
+        applied=rewrite.applied,
         strategy=strategy,
         document_sha256=hashlib.sha256(Path(config["document"]).read_bytes()).hexdigest(),
     )
@@ -108,17 +79,9 @@ def run(args):
         pages = all_pages[all_pages.page_no.isin(selected)].copy()
     else:
         pages = all_pages
-    c = CodexConfig(
-        config["model"],
-        config["reasoning_effort"],
-        config["codex"],
-        config["timeout"],
-        config["max_calls"],
-        config["max_input_chars"],
-        config["workers"],
-    )
+    client_settings = client_config(config)
     # No data mutation before preflight and source verification succeed.
-    client = CodexClient(c, None)
+    client = CodexClient(client_settings, None)
     cli_version = client.preflight()
     source = PageSource(config["pdf"], pages, config["dpi"])
     store = Store(Path(config["runs_dir"]))
@@ -127,16 +90,15 @@ def run(args):
         pdf_sha256=source.sha256,
         selected_page_nos=pages.page_no.tolist(),
         total_pages_in_db=len(all_pages),
-        platform=platform.platform(),
-        packages={p: version(p) for p in ("bkms", "pandas", "pymupdf", "jsonschema")},
-        cli_config=asdict(c),
+        **environment(),
+        cli_config=asdict(client_settings),
     )
     run_id = store.start_run(config, pages, cli_version, code_hash())
     client.store, client.run_id = store, run_id
     print(f"run_id={run_id}", flush=True)
     try:
         ctx = Context(client, source, store, run_id, config["strategy"], prompts=book)
-        result = execute_plan(plan.rewrite.plan, {"pages": pages}, ctx).outputs["result"]
+        result = execute_plan(rewrite.plan, {"pages": pages}, ctx).outputs["result"]
         store.finish_run(run_id)
         print(dumps({"run_id": run_id, "output": result.to_dict("records"), "usage": store.usage(run_id)}))
     except BaseException as exc:
@@ -158,6 +120,9 @@ def report(args):
     print(dumps([s.usage(s.data["run"]["run_id"]) for s in stores]))
     if args.run_id:
         store = stores[0]
+        config = json.loads(store.data["run"]["config_json"])
+        document = args.document or config.get("document", DEFAULTS["document"])
+        print(dumps({"stage_accuracy": score_stages(store, document)}))
         steps = sorted(store.records("steps"), key=lambda r: r["step_id"])
         print(dumps({"steps": steps}))
         last = steps[-1]["step_id"] if steps else None
@@ -175,16 +140,17 @@ def main(argv=None):
     for key in ("database", "runs_dir", "pdf", "model", "codex", "document", "operators"):
         runner.add_argument("--" + key.replace("_", "-"))
     runner.add_argument("--reasoning-effort", choices=["none", "minimal", "low", "medium", "high", "xhigh"])
+    runner.add_argument("--image-detail", choices=[IMAGE_DETAIL], help="Detail for every image attachment")
     runner.add_argument(
         "--strategy",
-        choices=["text", "image", "cascade"],
-        help="Page filtering strategy only; visual extraction/join always uses images",
+        choices=["image", "batch", "cascade"],
+        help="Physical strategy for eligible semantic operators; must match the variant",
     )
     runner.add_argument("--task", choices=["use-case"])
     runner.add_argument(
         "--variant",
-        choices=[f"V{i}" for i in range(8)],
-        help="Use Case DAG variant (default V0); its rules determine filtering strategy",
+        choices=list(VARIANTS),
+        help="Use Case DAG variant (default V0); its rules determine physical strategy",
     )
     runner.add_argument("--pages", help="1-based PDF page numbers, e.g. 91-94,172 (omitted = all DB pages)")
     for key in ("dpi", "max_calls", "max_input_chars"):
@@ -194,7 +160,7 @@ def main(argv=None):
     reporter = sub.add_parser("report")
     reporter.add_argument("--runs-dir")
     reporter.add_argument("--run-id")
-    from .study import add_parser, dispatch
+    reporter.add_argument("--document", help="Use Case snapshot matching the run's document hash")
 
     add_parser(sub)
     args = parser.parse_args(argv)

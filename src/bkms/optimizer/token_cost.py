@@ -101,35 +101,23 @@ def count_call(call, encoding, images, profile, assumptions):
     }
 
 
-def weight(call, uncertainty, restriction_retry):
-    if not all(math.isfinite(p) and 0 <= p <= 1 for p in (uncertainty, restriction_retry)):
+def weight(call, uncertainty):
+    if not math.isfinite(uncertainty) or not 0 <= uncertainty <= 1:
         raise ValueError("Rates must lie in [0, 1]")
     routing = call["weight"]
     if routing["kind"] == "uncertain_subset":
         k, n = routing["size"], routing["conditions"]
         return uncertainty**k * (1 - uncertainty) ** (n - k)
-    if routing["kind"] == "restriction_retry":
-        return restriction_retry
     if routing["kind"] == "always":
         return 1.0
     raise ValueError(f"Unknown weight kind: {routing['kind']}")
 
 
-def summarize(calls, counts, uncertainty, restriction_retry):
-    weights = [weight(call, uncertainty, restriction_retry) for call in calls]
+def summarize(calls, counts, uncertainty):
+    weights = [weight(call, uncertainty) for call in calls]
     totals = (
         {key: sum(w * cost[key] for w, cost in zip(weights, counts)) for key in counts[0]} if counts else {}
     )
     totals["calls"] = sum(weights)
     totals["image_calls"] = sum(w for w, call in zip(weights, calls) if call["image_ids"])
     return totals
-
-
-def choose(estimates):
-    for item in estimates:
-        if not math.isfinite(item["total"]) or item["total"] < 0:
-            raise ValueError("Expected token totals must be finite and nonnegative")
-    feasible = [item for item in estimates if item.get("feasible", True)]
-    if not feasible:
-        raise ValueError("No executable candidate fits the input limit")
-    return min(feasible, key=lambda item: (item["total"], int(item["id"][1:])))["id"]

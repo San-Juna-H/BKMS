@@ -123,6 +123,7 @@ def relational_rows(node, incoming, schemas, sources):
 class Replay:
     rows: dict = field(default_factory=dict)
     semantic_inputs: dict = field(default_factory=dict)
+    join_decisions: dict = field(default_factory=dict)
     uncertain: dict = field(default_factory=dict)
 
 
@@ -135,12 +136,11 @@ def uncertain_null_keys(node, incoming):
     )
 
 
-def replay(plan, sources, *, filter_answer, extract_answer):
+def replay(plan, sources, *, filter_answer, extract_answer, join_answer=None):
     """Replay logical operators; semantic callbacks supply fixed, schema-checked GT.
 
-    Classification reuses individual GT labels. Restricted extraction is modeled
-    as full GT followed by key selection. These are assumptions being isolated,
-    not measurements of a fused/restricted model's accuracy. Cascade is metadata.
+    Classification and conditional extraction reuse individual labels. Batch
+    and Cascade affect calls only. This does not measure model accuracy.
     """
     plan.validate()
     result, schemas = Replay(), plan.schemas()
@@ -159,22 +159,41 @@ def replay(plan, sources, *, filter_answer, extract_answer):
                 )
             result.semantic_inputs[node_id] = copy.deepcopy(rows)
             output = []  # No fabricated final answer.
+        elif node.op == "SemJoin":
+            if join_answer is None:
+                raise ValueError("SemJoin replay requires supplied pair decisions")
+            output = []
+            result.semantic_inputs[node_id] = []
+            result.join_decisions[node_id] = {}
+            for left in incoming[0]:
+                for right in incoming[1]:
+                    pair = {"left": left, "right": right}
+                    result.semantic_inputs[node_id].append(copy.deepcopy(pair))
+                    decision = join_answer(p["instruction"], copy.deepcopy(pair))
+                    if type(decision) is not bool:
+                        raise ValueError("SemJoin decisions must be boolean")
+                    result.join_decisions[node_id][json.dumps(pair, sort_keys=True)] = decision
+                    if decision:
+                        output.append(
+                            dict(zip(schemas[node_id], [*left.values(), *right.values()], strict=True))
+                        )
         elif node.op == "SemFilter":
             result.semantic_inputs[node_id] = copy.deepcopy(rows)
             output = [row for row in rows if filter_answer(p["instruction"], copy.deepcopy(row))]
         elif node.op == "SemExtract":
             output = []
             result.semantic_inputs[node_id] = []
-            classifier, restriction = p.get("classification"), p.get("restriction")
+            classifier, fused = p.get("classification"), p.get("filter_extract")
+            if fused:
+                result.rows[fused["origin"]] = []
             validator = Draft202012Validator(p["record_schema"])
             for row in rows:
-                if (
-                    restriction
-                    and not row[restriction["allowed_field"]]
-                    and not result.uncertain[restriction["key_relation"]]
-                ):
-                    continue
                 result.semantic_inputs[node_id].append(copy.deepcopy(row))
+                if fused:
+                    if not filter_answer(fused["condition"], copy.deepcopy(row)):
+                        continue
+                    # Preserve the logical filter result even for empty extractions.
+                    result.rows[fused["origin"]].append(copy.deepcopy(row))
                 if classifier:
                     f = classifier["fields"]
                     records = [
@@ -187,17 +206,11 @@ def replay(plan, sources, *, filter_answer, extract_answer):
                         for condition in classifier["conditions"]
                     ]
                 else:
-                    origin = restriction["origin"] if restriction else node_id
-                    records = extract_answer(origin, copy.deepcopy(row))
+                    records = extract_answer(node_id, copy.deepcopy(row))
                 for item in records:
                     validator.validate(item)
                     missing |= bool(item.get("missing"))
-                    merged = {**row, **copy.deepcopy(item)}
-                    if (
-                        not restriction
-                        or value(restriction["key"], merged) in row[restriction["allowed_field"]]
-                    ):
-                        output.append(merged)
+                    output.append({**row, **copy.deepcopy(item)})
         else:
             raise ValueError(f"Unsupported operator: {node.op}")
         if any(set(row) != set(schemas[node_id]) for row in output):

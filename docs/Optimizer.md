@@ -1,356 +1,233 @@
-# Optimization Method
+# 논리적 최적화
 
-## 변경 전후 요약
+- 질의 DAG에서 선택한 패턴을 찾아 조건에 맞는 모든 분기의 연산자와 연결 구조를 바꾼다. 변환 후 출력 열과 의존 관계를 검사한다.
+- 각 규칙의 비용은 입력 $N$건에 그 규칙만 적용한 경우를 기준으로 한다. 조합별 호출 수는 [실험 계획](Experiments.md#전체-문서-기준-호출-수)에서 계산한다.
 
-| 규칙 | 변경 전 | 변경 후 | 주요 절감 대상 |
-| --- | --- | --- | --- |
-| Cascade | 모든 행을 이미지로 판정 | 텍스트로 판정한 뒤 근거가 부족한 행만 이미지로 재판정 | 이미지 입력 토큰 |
-| Filter Fusion | 한 행을 조건별로 반복 판정 | 한 행의 여러 조건을 한 번에 판정 | 반복 이미지 입력 |
-| Batch | 같은 조건으로 한 행씩 판정 | 같은 조건으로 여러 행을 한 번에 판정 | 반복 프롬프트 |
-| Filter–Extract Fusion | 필터를 통과한 행을 다시 읽어 추출 | 한 호출에서 조건을 확인하고 추출 | 필터 이후 이미지 재호출 |
-| Extract Restriction | 전체를 추출한 뒤 조인 | 조인에 필요한 키의 레코드만 추출 | 불필요한 출력 토큰 |
+## Filter Fusion
 
-- [현재 구현](Implementation.md)은 Cascade(V1), Filter Fusion(V2), Extract Restriction(V3)을 지원한다. Batch와 Filter–Extract Fusion은 설계 단계다.
+### 동작
 
-## 패턴 매칭과 검증
-
-- 질의 DAG의 노드는 연산자, 간선은 데이터 전달 경로다. Optimizer는 연산자 종류, 입력 관계, 필드, 실행 설정과 후속 경로가 규칙에 맞는 부분을 찾는다.
-	- Cascade와 Batch는 논리 연산자를 유지하고 모델 호출 방식을 바꾼다.
-	- 두 Fusion과 Extract Restriction은 연산자 연결을 바꾼다. 변환 후 출력 열과 의존 관계를 검사한다.
-- 변환한 부분의 최종 출력에서 값, 행의 출처와 중복, 필요한 순서를 보존한다. 모델에 전달하는 `input_fields`에 없는 열도 후속 연산이 쓰면 유지한다.
-- **동치 검증**은 변경 전후의 결과를 비교한다. **정확도 평가**는 각 결과를 정답표와 비교한다. 두 계획이 같은 오답을 낼 수도 있다.
-
-# 최적화 규칙
-
-- 그림에서 왼쪽은 변경 전, 오른쪽은 변경 후다. 원통은 입력·결과, 파란 테두리의 사각형은 모델 호출, 나머지 사각형은 실행기의 처리다.
-- $R$은 입력 관계, $N$은 입력 행 수, `rid`는 행 식별자다. 호출 수와 토큰은 각 규칙이 바꾸는 단계만 계산한다. 전체 비용은 [실험 계획](Experiments.md)에서 비교한다.
-
-## 1. Cascade
-
-- **변경 전**에는 모든 행의 원본 이미지를 읽어 조건 $p$를 판정한다.
-- **변경 후**에는 같은 행의 텍스트로 $p$를 판정한다. 근거가 부족할 때만 원본 이미지로 다시 판정한다.
+- **변경 전**에는 같은 입력을 읽는 $m$개의 SemFilter가 조건을 하나씩 판정한다.
+- **변경 후**에는 분류용 SemExtract가 한 번에 $m$개 조건을 판정하고 결과를 원래 분기별로 나눈다.
 
 ```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 32, "padding": 9}}}%%
+%%{init: {"flowchart":{"nodeSpacing":18,"rankSpacing":24,"padding":9,"curve":"monotoneY","subGraphTitleMargin":{"top":7,"bottom":7}}}}%%
 flowchart LR
-    subgraph CB["변경 전"]
+    subgraph F0["변경 전 · 행당 LLM 2회"]
         direction TB
-        CI[("입력 행")] --> CF["이미지로 판정"]
-        CF --> CO[("최종 판정")]
+        R0(["입력 R"]) --> A1["SemFilter<br/>조건 p1 판정"]
+        R0 --> A2["SemFilter<br/>조건 p2 판정"]
+        A1 --> S1["p1 = 참<br/>원본 행 유지"]
+        A2 --> S2["p2 = 참<br/>원본 행 유지"]
+        S1 --> O1(["결과 R1"])
+        S2 --> O2(["결과 R2"])
     end
-    subgraph CA["변경 후"]
+    subgraph F1["변경 후 · 행당 LLM 1회"]
         direction TB
-        CJ[("입력 행")] --> CT["텍스트로 판정"]
-        CT -->|"근거 충분"| CR[("최종 판정")]
-        CT -->|"근거 부족"| CV["이미지로 재판정"]
-        CV --> CR
+        R1(["입력 R"]) --> M["SemExtract<br/>p1, p2 동시 판정"]
+        M --> L1["Select · p1 참<br/>SemiJoin · R.rid"]
+        M --> L2["Select · p2 참<br/>SemiJoin · R.rid"]
+        L1 --> P1(["결과 R1"])
+        L2 --> P2(["결과 R2"])
     end
-    CB ~~~ CA
-    style CB fill:#64748b0d,stroke:#94a3b8
-    style CA fill:#0d94880d,stroke:#0d9488
-    classDef llm fill:#0284c712,stroke:#0284c7,stroke-width:2px
-    class CF,CT,CV llm
+    F0 ~~~ F1
+    style F0 fill:#94a3b810,stroke:#94a3b8
+    style F1 fill:#14b8a610,stroke:#0d9488
+    classDef default fill:#F1F5F9,color:#26374b,stroke:#94a3b8,stroke-width:1px
+    classDef model fill:#22577A,color:#ffffff,stroke:#22577A,stroke-width:1.5px
+    class A1,A2,M model
+    classDef local fill:#edf8f5,color:#075c52,stroke:#35877c,stroke-width:1px
+    class S1,S2,L1,L2 local
 ```
 
 ### 적용 조건
 
-- 이미지로 판정하는 SemFilter 또는 Filter Fusion이 만든 분류용 SemExtract에 적용한다. 모든 이미지 입력에 대응하는 텍스트가 있어야 한다.
-- 예를 들어 영수증의 가맹점명은 OCR로 먼저 확인할 수 있다. 색상으로 구분하는 표시는 OCR만으로 충분하다고 판단하면 놓칠 수 있다.
+- 같은 입력에서 병렬로 분기한 SemFilter가 두 개 이상이어야 한다.
+- 지시문을 제외한 입력 필드와 실행 설정이 같아야 한다. 입력에는 `null`이 없는 고유 키 `rid`가 있어야 한다.
 
-### 변환과 결과 검증
+### 작동 방식
 
-- 조건과 입출력 열을 유지하고 실행 전략을 `image`에서 `cascade`로 바꾼다.
-- `evidence.sufficient=true`이면 첫 판정을 유지한다. `false`이면 첫 응답을 전달하지 않고 이미지로 한 번 더 호출해 그 판정을 채택한다.
-	- 통합 분류에서는 같은 행의 근거가 부족한 조건만 모아 한 번에 재판정한다. 재판정한 조건만 교체한다. 개별 조건은 모두 충분한데 호출 전체의 근거만 부족하면 해당 행의 모든 조건을 재판정한다.
-- **동치 조건**은 행·조건별 최종 판정이 이미지 단독 판정과 같은 것이다. 재판정 없이 확정한 오답과 재판정으로 바뀐 판정을 구분한다.
+- 조건마다 `predicate_id`를 부여하고 지시문을 하나로 모은다.
+- 모델은 거짓인 조건까지 포함해 조건별로 판정과 근거를 한 건씩 반환한다. 조건 ID가 누락·중복되거나 목록에 없으면 오류로 처리한다.
+- 각 분기의 Select가 해당 조건이 참인 행을 고른다. SemiJoin은 `rid`로 원본 행을 복원한다. 여러 조건이 참이면 해당 분기에 모두 남긴다.
 
 ### 비용
 
-- 한 조건에서 $r$행을 재판정하면 이미지 호출은 $r$회, 전체 호출은 $N+r$회다. 변경 전에는 이미지 호출만 $N$회다.
-- 텍스트와 이미지의 호출당 토큰을 각각 $C_T$, $C_I$로 가정한다. 재판정 확률이 $q$일 때 행당 기대 토큰이 줄어드는 조건은 다음과 같다.
+- **호출 수**는 $mN$회에서 $N$회로 줄어든다. 판정 수는 $mN$건으로 같다.
+- **토큰**은 동일한 입력을 반복 전송하는 비용만큼 절약한다. 통합 지시문과 조건별 ID·근거에 드는 토큰은 추가된다.
+
+## Filter–Extract Fusion
+
+### 동작
+
+- **변경 전**에는 SemFilter가 조건을 판정하고 SemExtract가 통과한 행의 이미지를 다시 읽는다.
+- **변경 후**에는 조건부 SemExtract가 같은 호출에서 필터를 판정하고 통과한 행에서만 레코드를 추출한다.
+
+```mermaid
+%%{init: {"flowchart":{"nodeSpacing":18,"rankSpacing":24,"padding":9,"curve":"monotoneY","subGraphTitleMargin":{"top":7,"bottom":7}}}}%%
+flowchart LR
+    subgraph X0["변경 전 · 행당 LLM 1~2회"]
+        direction TB
+        I0(["입력 1행"]) --> F["SemFilter · p"]
+        F --> E["p = 참<br/>SemExtract"]
+        F --> N["p = 거짓<br/>추출 생략"]
+        E --> O1(["출력 0~n건"])
+        N --> O2(["출력 0건"])
+    end
+    subgraph X1["변경 후 · 행당 LLM 1회"]
+        direction TB
+        I1(["입력 1행"]) --> X["조건부 SemExtract · p"]
+        X --> A["p = 참<br/>레코드 반환"]
+        X --> B["p = 거짓<br/>빈 배열 반환"]
+        A --> P1(["출력 0~n건"])
+        B --> P2(["출력 0건"])
+    end
+    X0 ~~~ X1
+    style X0 fill:#94a3b810,stroke:#94a3b8
+    style X1 fill:#14b8a610,stroke:#0d9488
+    classDef default fill:#F1F5F9,color:#26374b,stroke:#94a3b8,stroke-width:1px
+    classDef model fill:#22577A,color:#ffffff,stroke:#22577A,stroke-width:1.5px
+    class F,E,X model
+    classDef local fill:#edf8f5,color:#075c52,stroke:#35877c,stroke-width:1px
+    class N,A,B local
+```
+
+### 적용 조건
+
+- SemFilter 바로 뒤에 일반 SemExtract가 있고, 필터 결과를 이 추출만 사용해야 한다.
+- 두 연산자가 같은 이미지를 읽고 모델·추론 강도·이미지 처리 수준이 같아야 한다.
+
+### 작동 방식
+
+- 두 연산자의 입력 필드를 합치고 공유 이미지를 한 번만 첨부한다.
+- 모델은 필터 판정을 `decision`에, 추출 결과를 `records`에 담는다.
+	- 조건이 거짓이면 `false`와 빈 배열을 반환한다.
+	- 조건이 참이면 원래 스키마로 추출한다. 추출 대상이 없어도 `true`와 빈 배열을 반환한다.
+- 실행기는 필터 판정을 별도로 기록하고 추출 행만 후속 연산에 전달한다.
+
+### 비용
+
+- **호출 수**는 필터 통과율이 $s$일 때 $N+Ns$회에서 $N$회로 줄어든다.
+- **토큰**은 통과한 행의 이미지 재전송을 줄이는 대신 모든 행에 추출 지시문을 보낸다. 통과율이 낮으면 총 토큰이 늘 수 있다.
+- 필터·추출·통합 호출당 평균 입출력 토큰을 각각 $C_F$, $C_E$, $C_{FE}$라 하면 절감 조건은 다음과 같다.
+
+$$
+C_{FE}-C_F<sC_E
+$$
+
+# 물리적 최적화
+
+- 논리적 최적화를 마친 DAG에서 연산자와 입출력 열을 유지하고 모델 호출 방식을 바꾼다.
+- Batch와 Cascade는 한 계획에서 하나만 선택한다. 각 연산자의 입력 건수는 앞 단계의 결과로 정해진다.
+
+## Batch
+
+### 동작
+
+- **변경 전**에는 독립된 입력마다 같은 지시문과 출력 스키마를 보낸다.
+- **변경 후**에는 최대 $B$건을 한 호출에 묶고 지시문과 출력 스키마를 한 번만 보낸다.
+
+```mermaid
+%%{init: {"flowchart":{"nodeSpacing":18,"rankSpacing":24,"padding":9,"curve":"monotoneY","subGraphTitleMargin":{"top":7,"bottom":7}}}}%%
+flowchart LR
+    subgraph B0["변경 전 · LLM 2회"]
+        direction TB
+        A1(["행 1"]) --> C1["공통 지시문 p<br/>+ 행 1"]
+        A2(["행 2"]) --> C2["공통 지시문 p<br/>+ 행 2"]
+        C1 --> O1["개별 응답"]
+        C2 --> O2["개별 응답"]
+        O1 --> R1(["행 1의 결과"])
+        O2 --> R2(["행 2의 결과"])
+    end
+    subgraph B1["변경 후 · LLM 1회"]
+        direction TB
+        I1(["행 1"]) --> M["공통 지시문 p<br/>+ 행 1, 행 2"]
+        I2(["행 2"]) --> M
+        M --> K["입력 ID로 응답 분리"]
+        K --> V1(["행 1의 결과"])
+        K --> V2(["행 2의 결과"])
+    end
+    B0 ~~~ B1
+    style B0 fill:#94a3b810,stroke:#94a3b8
+    style B1 fill:#14b8a610,stroke:#0d9488
+    classDef default fill:#F1F5F9,color:#26374b,stroke:#94a3b8,stroke-width:1px
+    classDef model fill:#22577A,color:#ffffff,stroke:#22577A,stroke-width:1.5px
+    class C1,C2,M model
+    classDef local fill:#edf8f5,color:#075c52,stroke:#35877c,stroke-width:1px
+    class O1,O2,K local
+```
+
+### 적용 조건
+
+- 같은 연산자에서 지시문·입력 필드·출력 스키마·모델 설정이 같고 입력별로 독립적인 결과를 낼 수 있어야 한다.
+- SemFilter·SemExtract·SemMap은 행 단위로, SemJoin은 후보 쌍 단위로 묶는다. SemAggregate는 전체 입력을 한 번에 처리하므로 분할하지 않는다.
+
+### 작동 방식
+
+- 입력 순서대로 최대 $B$건씩 묶는다. 마지막 묶음은 남은 입력만 처리하고, 빈 입력은 호출하지 않는다.
+- 쪽별 필터와 통합 분류는 `(page_id, predicate_id)`로, 나머지는 묶음 안의 `row_id`로 응답을 연결한다.
+- 입력 순서대로 결과를 복원한다. 추출 결과가 비거나 여러 건이어도 입력별로 구분한다.
+- 키의 누락·중복·범위 오류는 실행 실패로 처리한다. 근거 부족으로 재호출하지 않는다.
+
+### 비용
+
+- **호출 수**는 $N$회에서 $\lceil N/B\rceil$회로 줄어든다.
+- **토큰**은 공통 프롬프트가 $P$토큰일 때 반복 전송에서 $(N-\lceil N/B\rceil)P$만큼 절약한다. 입력 ID와 묶음 응답에 드는 토큰은 추가된다.
+- 서로 다른 이미지는 모두 전송한다. 같은 묶음에서 중복되는 이미지만 한 번 첨부한다.
+
+## Cascade
+
+### 동작
+
+- **변경 전**에는 모든 입력을 원본 이미지로 처리한다.
+- **변경 후**에는 OCR 텍스트로 먼저 처리하고 근거가 부족한 입력만 이미지로 다시 평가한다.
+
+```mermaid
+%%{init: {"flowchart":{"nodeSpacing":18,"rankSpacing":24,"padding":9,"curve":"monotoneY","subGraphTitleMargin":{"top":7,"bottom":7}}}}%%
+flowchart LR
+    subgraph C0["변경 전 · 행당 LLM 1회"]
+        direction TB
+        I0(["입력 1행"]) --> F["원본 이미지로 처리"]
+        F --> D["이미지 결과 채택"]
+        D --> O(["최종 결과"])
+    end
+    subgraph C1["변경 후 · 행당 LLM 1~2회"]
+        direction TB
+        I1(["입력 1행"]) --> T["OCR로 처리"]
+        T --> A["근거 충분<br/>첫 결과 채택"]
+        T --> B["근거 부족<br/>이미지로 재평가"]
+        A --> R(["최종 결과"])
+        B --> R
+    end
+    C0 ~~~ C1
+    style C0 fill:#94a3b810,stroke:#94a3b8
+    style C1 fill:#14b8a610,stroke:#0d9488
+    classDef default fill:#F1F5F9,color:#26374b,stroke:#94a3b8,stroke-width:1px
+    classDef model fill:#22577A,color:#ffffff,stroke:#22577A,stroke-width:1.5px
+    class F,T,B model
+    classDef local fill:#edf8f5,color:#075c52,stroke:#35877c,stroke-width:1px
+    class D,A local
+```
+
+### 적용 조건
+
+- 이미지로 실행하는 SemFilter·SemExtract·SemMap·SemJoin·SemAggregate에 적용한다.
+- 각 이미지에 대응하는 텍스트가 있어야 한다. SemJoin은 양쪽 입력이 참조하는 이미지를 모두 확인한다.
+
+### 작동 방식
+
+- 이미지 대신 같은 쪽의 OCR과 지정한 필드를 보낸다. `evidence.sufficient=true`이면 첫 결과를 채택한다.
+- 근거가 부족하면 첫 응답을 전달하지 않고 원본 이미지로 한 번만 다시 호출한다.
+	- 통합 분류는 근거가 부족한 조건만 모아 다시 판정한다. 개별 조건은 모두 충분한데 전체 근거만 부족하면 모든 조건을 다시 판정한다.
+	- SemFilter·SemExtract·SemMap은 해당 행의 결과를 교체한다. 조건부 추출은 필터 판정과 추출 배열을 함께 교체한다.
+	- SemJoin은 해당 후보 쌍을, SemAggregate는 전체 입력을 다시 평가한다.
+
+### 비용
+
+- **호출 수**는 $r$건을 재평가하면 $N$회에서 $N+r$회로 늘어난다. 이미지 호출은 $N$회에서 $r$회로 줄어든다.
+- **토큰**은 생략한 이미지 호출의 비용이 전체 OCR 호출의 비용보다 클 때 줄어든다.
+- OCR·이미지 호출당 평균 입출력 토큰을 각각 $C_T$, $C_I$로 두고 두 방식의 이미지 호출 비용이 같다고 가정하면 재호출 확률 $q$의 절감 조건은 다음과 같다.
 
 $$
 C_T+qC_I<C_I
 $$
-
-## 2. Filter Fusion
-
-- **변경 전**에는 같은 행을 $m$개의 병렬 SemFilter가 각각 읽는다.
-- **변경 후**에는 분류용 SemExtract가 한 번에 $m$개 조건을 판정한다. 아래는 두 조건 $p_1$, $p_2$의 예다.
-
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 32, "padding": 9}}}%%
-flowchart LR
-    subgraph FB["변경 전 · 행당 2회"]
-        direction TB
-        FI[("R")] --> F1["SemFilter p1"]
-        FI --> F2["SemFilter p2"]
-        F1 --> F3[("R1")]
-        F2 --> F4[("R2")]
-    end
-    subgraph FA["변경 후 · 행당 1회"]
-        direction TB
-        FJ[("R")] --> FE["분류용 SemExtract<br/>p1, p2"]
-        FE --> FS1["Select p1"]
-        FE --> FS2["Select p2"]
-        FS1 --> FJ1["SemiJoin"]
-        FS2 --> FJ2["SemiJoin"]
-        FJ -->|"rid"| FJ1
-        FJ -->|"rid"| FJ2
-        FJ1 --> FO1[("R1")]
-        FJ2 --> FO2[("R2")]
-    end
-    FB ~~~ FA
-    style FB fill:#64748b0d,stroke:#94a3b8
-    style FA fill:#0d94880d,stroke:#0d9488
-    classDef llm fill:#0284c712,stroke:#0284c7,stroke-width:2px
-    class F1,F2,FE llm
-```
-
-### 적용 조건
-
-- 같은 관계 $R$에서 분기한 SemFilter가 두 개 이상이고 지시문을 제외한 모든 설정이 같아야 한다. 입력 필드와 모델도 일치해야 한다.
-- $R$에 `null`이 없는 고유 키 `rid`가 있어야 한다. 값이 같은 행도 서로 구분해야 한다.
-- 앞 필터를 통과한 행만 다음 필터가 읽는 직렬 경로에는 적용하지 않는다.
-
-### 변환과 결과 검증
-
-- 지시문마다 `predicate_id`를 붙인다. 모델은 각 조건에 대해 `decision`, `reason`, `evidence.sufficient`를 한 번씩 반환한다. 거짓인 조건도 포함한다.
-	- 실행기는 원래 행의 `rid`를 유지한다. 조건 누락·중복·알 수 없는 조건 ID는 오류로 처리한다.
-- 각 분기에서 Select가 해당 `predicate_id`의 `decision=true`인 행을 고른다. SemiJoin이 `rid`로 원래 행을 찾아 $R$의 열만 반환한다.
-- **동치 조건**은 각 분기의 행이 개별 필터 결과와 같은 것이다. 예를 들어 한 문서가 계약서이면서 서명도 있다면 두 조건이 모두 참이고 양쪽 분기에 남는다.
-
-### 비용
-
-- 호출과 동일 입력의 전송은 $mN$회에서 $N$회로 줄어든다. 필요한 판정은 여전히 $mN$건이다.
-- 절감한 반복 입력 토큰과 통합 지시문·조건별 근거에 든 추가 토큰을 비교한다. 통합 지시문이 설정된 길이 한도를 넘으면 원래 필터를 유지한다.
-
-## 3. Batch
-
-- **변경 전**에는 같은 조건 $p$와 출력 스키마를 행마다 보낸다.
-- **변경 후**에는 최대 $B$행에 지시문과 스키마를 한 번만 보낸다. 아래는 $B=2$인 예다.
-
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 32, "padding": 9}}}%%
-flowchart LR
-    subgraph BB["변경 전 · 2회 호출"]
-        direction TB
-        B1[("행 1")] --> BF1["조건 p 판정"]
-        B2[("행 2")] --> BF2["조건 p 판정"]
-        BF1 --> BO1[("판정 1")]
-        BF2 --> BO2[("판정 2")]
-    end
-    subgraph BA["변경 후 · 1회 호출"]
-        direction TB
-        B3[("행 1")] --> BP["조건 p 판정"]
-        B4[("행 2")] --> BP
-        BP --> BX["rid로 분리"]
-        BX --> BO3[("판정 1")]
-        BX --> BO4[("판정 2")]
-    end
-    BB ~~~ BA
-    style BB fill:#64748b0d,stroke:#94a3b8
-    style BA fill:#0d94880d,stroke:#0d9488
-    classDef llm fill:#0284c712,stroke:#0284c7,stroke-width:2px
-    class BF1,BF2,BP llm
-```
-
-### 적용 조건
-
-- SemFilter 또는 통합 분류용 SemExtract에서 각 행을 독립적으로 판정할 수 있어야 한다. 지시문, 입력 필드, 출력 스키마와 모델 설정이 같아야 한다.
-- 예를 들어 각 영수증의 결제 여부는 독립적으로 판정할 수 있다. 전체 영수증 중 최고 금액을 찾는 연산은 묶음별 판정만으로 끝낼 수 없다.
-
-### 변환과 결과 검증
-
-- 입력 순서대로 최대 $B$행씩 묶는다. 빈 입력은 호출하지 않는다. 각 행에 `rid`와 해당 텍스트 또는 첨부 이미지 번호를 연결한다. 마지막 묶음은 남은 행만 처리한다.
-- 모델은 거짓인 판정을 포함해 각 행·조건에 한 건씩 응답한다. 실행기는 `rid`와 조건 ID로 결과를 원래 순서에 맞춰 복원한다.
-	- 키 누락·중복·범위 밖 응답은 오류다. Batch 자체는 근거 부족 시 재호출하지 않는다.
-- **동치 조건**은 모든 행의 판정이 개별 호출과 같은 것이다. 판정 근거에 다른 행의 내용이 섞였는지도 확인한다.
-
-### 비용
-
-- 연산자당 최초 호출 수는 $N$회에서 $\lceil N/B\rceil$회로 줄어든다. 이미지가 행당 한 장이면 두 방식 모두 $N$장을 보낸다.
-- 공통 프롬프트가 $P$토큰이면 반복 전송에서 $(N-\lceil N/B\rceil)P$토큰을 절감한다. 행 식별자와 묶음 응답에 쓰는 추가 토큰은 별도로 센다.
-
-## 4. Filter–Extract Fusion
-
-- **변경 전**에는 SemFilter가 조건 $p$를 판정하고 SemExtract가 통과한 행을 다시 읽어 레코드를 추출한다.
-- **변경 후**에는 조건부 SemExtract가 한 번에 처리한다. $p$를 만족하면 대상 레코드를 추출하고, 만족하지 않으면 `records=[]`를 반환한다.
-
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 32, "padding": 9}}}%%
-flowchart LR
-    subgraph XB["변경 전 · 행당 1~2회"]
-        direction TB
-        XI[("R")] --> XF["SemFilter"]
-        XF -->|"통과한 행"| XE["SemExtract"]
-        XE --> XO[("추출 결과")]
-    end
-    subgraph XA["변경 후 · 행당 1회"]
-        direction TB
-        XJ[("R")] --> XC["조건부 SemExtract"]
-        XC -->|"조건 충족"| XR[("추출 결과")]
-        XC -->|"조건 불충족"| XN[("빈 배열")]
-    end
-    XB ~~~ XA
-    style XB fill:#64748b0d,stroke:#94a3b8
-    style XA fill:#0d94880d,stroke:#0d9488
-    classDef llm fill:#0284c712,stroke:#0284c7,stroke-width:2px
-    class XF,XE,XC llm
-```
-
-### 적용 조건
-
-- SemFilter 다음에 같은 원본을 읽는 SemExtract가 있고, 두 단계에 필요한 입력을 한 호출에 전달할 수 있어야 한다.
-- 필터 결과를 해당 추출만 사용해야 한다. 필터 통과 건수나 탈락 사유도 필요하면 적용하지 않는다.
-
-### 변환과 결과 검증
-
-- 필터와 추출이 읽는 필드를 합치고 공유 입력은 한 번만 보낸다. 기존 추출 지시문 앞에 조건을 붙이고 레코드 스키마를 유지한다.
-- 필터를 통과해도 추출 대상이 없으면 빈 배열을 반환한다. 예를 들어 영수증에서 할인 항목을 추출할 때 할인 없는 영수증과 일반 문서의 결과는 모두 빈 배열이다.
-	- 대상은 있지만 값을 읽지 못했다면 레코드를 남긴다. 스키마가 허용하면 해당 값은 `null`로 두고 `missing`에 사유를 적는다.
-- **동치 조건**은 행별 추출 레코드의 값과 개수가 두 단계를 거친 결과와 같은 것이다. 빈 배열에서 필터 판정을 추론하지 않는다.
-
-### 비용
-
-- 필터 통과율이 $s$이면 호출 수는 변경 전 $N+Ns$회, 변경 후 $N$회다. 통과하는 행이 없어도 추출 지시문은 모든 행에 들어간다.
-- $C_F$, $C_E$, $C_{FE}$는 각각 필터, 통과한 행의 추출, 통합 호출 한 번의 평균 입출력 토큰이다. 이미지와 빈 배열 응답도 포함한다.
-- 통합 호출의 추가 비용이 생략한 추출 비용보다 작을 때 총 토큰이 줄어든다.
-
-$$
-NC_{FE}<NC_F+NsC_E \quad\Longleftrightarrow\quad C_{FE}-C_F<sC_E
-$$
-
-## 5. Extract Restriction
-
-- **변경 전**에는 오른쪽 SemExtract가 전체 레코드를 추출한 뒤 왼쪽 관계 $L$과 조인한다.
-- **변경 후**에는 $L$에서 허용 키 목록 $K$를 먼저 만든다. 같은 원본 $R$에서 조인 키가 $K$에 속하는 레코드만 추출한다.
-
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 24, "padding": 9}}}%%
-flowchart LR
-    subgraph EB["변경 전"]
-        direction TB
-        EL[("L")] --> EJ["Join / LeftJoin"]
-        ER[("R")] --> EE["SemExtract 전체 추출"]
-        EE --> EJ
-        EJ --> EO[("조인 결과")]
-    end
-    subgraph EA["변경 후"]
-        direction TB
-        EA1[("L")] --> EK["허용 키 K 생성"]
-        EA2[("R")] --> EX["CrossJoin"]
-        EK --> EX
-        EX --> ES["SemExtract 제한 추출"]
-        ES --> EP["Select → Project"]
-        EA1 --> EJ2["Join / LeftJoin"]
-        EP --> EJ2
-        EJ2 --> EO2[("조인 결과")]
-    end
-    EB ~~~ EA
-    style EB fill:#64748b0d,stroke:#94a3b8
-    style EA fill:#0d94880d,stroke:#0d9488
-    classDef llm fill:#0284c712,stroke:#0284c7,stroke-width:2px
-    class EE,ES llm
-```
-
-### 적용 조건
-
-- Join 또는 LeftJoin이 단일 키의 동등 조건을 사용하고 `null`끼리 매칭하지 않아야 한다. 왼쪽 키는 오른쪽 추출 없이 계산할 수 있어야 한다.
-- 오른쪽 입력은 SemExtract의 결과이거나 그 결과에 Project만 적용한 관계여야 한다. 해당 경로를 다른 연산자가 공유하면 적용하지 않는다.
-- 양쪽 키의 정규화 방식을 지원하고 오른쪽 키를 `key_filterable`에 등록한 추출 필드 하나로 추적할 수 있어야 한다.
-	- 다른 키의 레코드를 제외해도 대상 레코드의 내용이 바뀌지 않는 경우에만 등록한다. 상품 코드별 가격은 독립적으로 추출할 수 있지만 전체 상품 중 가격 순위는 다른 상품의 가격에도 의존한다.
-
-### 변환과 결과 검증
-
-- Project가 원래 조인과 같은 방식으로 왼쪽 키를 계산한다. Select로 `null`을 빼고 Distinct와 Aggregate로 중복 없는 $K$를 만든다.
-- CrossJoin으로 $R$의 각 행에 $K$를 `_allowed_keys`로 붙인다. SemExtract에 정규화한 키가 $K$에 속하는 대상만 원래 형식으로 추출하도록 지시한다.
-	- $K$가 확실히 비었으면 추출을 생략한다. 키가 불확실하거나 추가 지시문으로 입력 한도를 넘으면 처음부터 전체 추출을 한다.
-	- 제한 추출에서 `evidence.sufficient=false`이거나 레코드의 `missing`이 비어 있지 않으면 해당 입력에서 전체 레코드를 한 번 더 추출한다.
-- Select는 제한 추출과 전체 추출 모두에서 키를 $K$와 다시 대조한다. Project는 보조 열을 제거하고 원래 조인 경로에 연결한다.
-- **동치 조건**은 조인 결과가 원래 값과 중복 수를 유지하는 것이다. 키 목록에서만 중복을 제거한다. LeftJoin은 매칭되지 않은 왼쪽 행도 보존한다.
-
-### 비용
-
-- 허용 키가 있으면 같은 $N$행을 읽는다. 전체 추출로 다시 호출한 행이 $f$개면 호출 수는 변경 전 $N$회, 변경 후 $N+f$회다.
-- 절감한 출력 토큰이 키 목록, 추가 지시문과 전체 재추출에 쓴 토큰보다 많을 때 이득이다. 왼쪽 키를 기다리는 시간이 실행시간에 미치는 영향도 측정한다.
-
-## 규칙을 함께 적용할 때
-
-- **두 Fusion**이 같은 SemFilter를 사용하면 한쪽에만 배정한다. 한 번 합친 필터를 다른 분기에서 다시 판정하면 호출이 중복된다.
-- **Filter Fusion과 Batch**를 함께 쓰면 한 번에 최대 $B$행의 $m$개 조건을 판정한다. 입력이 $b$행인 묶음에는 `(rid, predicate_id)`별로 총 $bm$건의 결과가 있어야 한다.
-- **Cascade**는 통합 분류에도 적용할 수 있다. **Extract Restriction**은 조건부 추출 결과에서도 키를 얻을 수 있다. 앞 단계가 바뀌면 재판정률과 허용 키가 달라지므로 결합 비용은 따로 측정한다.
-
-# 적용 예시
-
-## 거실 바닥 재료 비교 질의
-
-- [Use Case](<Use Case.md>)의 60쪽 정답표를 기준으로 각 규칙이 바꾸는 단계만 비교한다. 아래 수치는 정답과 같은 행이 선택됐을 때의 예상치다.
-- M·D·S는 각각 마감표·바닥 상세도·주단면도 필터다. ME는 거실 바닥 지정 추출, DE는 바닥 상세 추출이다.
-
-| 규칙 | 변경 전 | 변경 후 | 확인할 오류 |
-| --- | --- | --- | --- |
-| Cascade | M·D·S 이미지 180회 | 제목·OCR 180회와 이미지 재판정 $r$회 | OCR 오답을 근거 충분으로 처리 |
-| Filter Fusion | M·D·S 각각 60회 | 60회 호출로 180건 판정 | 여러 조건을 만족한 쪽에서 일부 조건 누락 |
-| Batch | 조건별로 1쪽씩 총 180회 | 조건별로 5쪽씩 총 36회 | 다른 쪽의 근거를 인용 |
-| Filter–Extract Fusion | M 60회와 ME 4회 | 조건부 추출 60회 | 거실 지정 누락 또는 잘못된 추출 |
-| Extract Restriction | DE 10쪽에서 128건 | 같은 10쪽에서 2건 | 필요한 기호나 같은 기호의 다른 상세 누락 |
-
-- Cascade 단독은 1–3번 필터에만 적용한다. Filter Fusion 단독은 통합한 세 조건을 이미지로 판정한다. 모든 이미지 호출은 300 DPI 전체 페이지 PNG와 CLI 기본 `high` 전처리를 쓴다.
-- Batch는 쪽 번호순으로 5쪽씩 12묶음을 만든다. `rid`는 `page_id`다. 프롬프트가 300,000자를 넘거나 응답 키가 잘못되면 재시도 없이 미완료로 기록한다.
-- Filter–Extract Fusion은 4번 추출 지시문 앞에 다음 조건을 붙인다.
-	- “실명과 바닥·벽·천장의 마감 지정이 정리된 실내재료마감표이면 아래 지시를 따르라. 그 외에는 `answer.records`에 빈 배열을 반환하라.”
-	- 선택도는 $4/60$이다. 91·551쪽에서 거실 지정이 한 건씩 나온다. 거실 지정이 없는 마감표 550·552쪽과 나머지 56쪽은 빈 배열을 반환한다.
-- Extract Restriction은 ME에서 실제로 얻은 `detail_code`를 사용한다. 91·551쪽에서 `F-10`을 읽었다면 하이픈을 제거한 `_allowed_keys=["F10"]`을 DE에 전달한다.
-	- 92·553쪽의 `F-10` 두 건을 모두 남긴다. 마감 지정 두 건과 조인한 결과는 네 쌍이다.
-
-## 다섯 규칙을 함께 적용하는 경우
-
-- 같은 SemFilter를 두 번 통합하지 않는다. 이 질의에서는 M과 ME를 먼저 합치고 남은 D·S를 통합한다.
-	- **마감 지정**은 조건부 SemExtract가 60쪽을 이미지로 한 쪽씩 읽는다. 여기서 얻은 기호로 DE의 출력을 제한한다.
-	- **도면 분류**는 D·S를 한 번에 판정한다. Cascade의 첫 호출에만 Batch를 적용해 제목과 OCR을 5쪽씩 보낸다. 최초 호출은 12회이고 묶음마다 $5\times2=10$건의 판정을 받는다.
-	- 근거가 부족한 조건은 쪽별로 모아 이미지 한 장으로 한 번 재판정한다. 조건별 근거가 모두 충분하고 묶음의 근거만 부족하면 다섯 쪽 모두 D·S를 재판정한다.
-- 재판정한 조건만 교체한다. 마감 지정과 바닥 상세를 조인하고 주단면도 13쪽을 기존 SemMap으로 비교한다.
-- 다섯 규칙을 모두 적용하는 계획은 설계 단계다. 구현된 V7은 Cascade, Filter Fusion, Extract Restriction만 사용한다.
-
-# 부록. 비용 기반 Query Planning
-
-- 제출 실험에서는 비용 추정으로 계획을 고르지 않는다. 일곱 계획의 측정이 끝나면 목표 정확도별 실측 토큰을 비교한다.
-- 이 부록은 별도 AUTO 절차와 확장 방법을 설명한다. AUTO의 비용 가정은 [실험 계획 부록 B](Experiments.md)를 따른다.
-- 호출마다 프롬프트·첨부 이미지·예상 응답 토큰을 더하고 호출 확률을 곱한다. 이를 계획 전체에서 합산한다.
-- 현재 AUTO는 입력 한도를 만족하는 후보 중 예상 총 토큰이 가장 적은 계획을 고른다.
-	- 정확도 제약, LLM 재호출률 추정, Batch, Filter–Extract Fusion은 설계 단계다.
-
-## 사전 실험과 계획 선택
-
-- **통계 수집**은 정답이 있는 표본에서 진행한다. 모델·프롬프트·이미지 설정을 고정한다.
-	- Batch 크기 $B$와 규칙 조합별로 정답 수·평가 쪽 수·호출 수·총 토큰을 기록한다.
-	- 여러 규칙을 함께 적용하면 해당 조합의 실측값을 쓴다.
-- **후보 선별**에는 [실험 계획](Experiments.md)의 정확도 $A$를 쓴다.
-
-$$
-A=\frac{\text{판정과 근거를 모두 맞힌 쪽 수}}{\text{GT 쪽 수}}
-$$
-
-- 목표 정확도 $\tau$에 80%, 90%, 95%, 99%를 각각 적용한다. V0를 포함해 $A\geq\tau$인 완료 계획을 비교한다.
-	- 실측 총 토큰이 가장 적은 계획을 표시한다. 동률이면 호출 수, 실행시간, 실험 계획의 표 순서를 따른다.
-	- 통과한 계획이 없으면 ‘해당 없음’, 비교에 필요한 값이 없으면 ‘비교 불가’로 기록한다.
-
-## LLM을 이용한 Cascade 재호출률 추정
-
-- 이 방법은 제출 실험과 기존 AUTO에서 모두 사용하지 않는다. 제출 실험은 재판정률을 실측하고 기존 AUTO는 $q=25\%$로 비용을 추정한다.
-- 연산자별로 OCR 판정에서 `evidence.sufficient=false`가 나올 확률 $q$를 예측한다.
-	- LLM에 작업 지시문·출력 스키마·근거 충분성 기준과 제목·OCR 표본을 제공한다. 정답과 실행 결과는 제외한다.
-	- 응답에는 `operator_id`, 예상 재호출률 $q$, 예측 근거 `reason`을 담는다.
-- 실행 전에 예측값과 계획을 고정한다. 실제 재호출 여부는 응답의 `evidence.sufficient`로 결정한다.
-	- $q$는 비용 추정에 쓴다. 오답률은 GT로 따로 측정한다.
-	- 행별로 OCR 판정과 이미지 판정의 입력·출력 비용을 계산한 뒤 다음 기댓값을 합산한다.
-
-$$
-C_{\mathrm{cascade}}=C_{\mathrm{OCR}}+qC_{\mathrm{image}}
-$$
-
-- 92쪽 바닥 상세도 필터에서 OCR 호출을 1,706토큰, 이미지 호출을 3,557토큰으로 가정한다.
-	- $q<1-\frac{1{,}706}{3{,}557}\approx 52\%$이면 Cascade의 예상 토큰이 더 적다.
-	- 이 계산은 한 쪽의 예시다. 실제 재호출률은 실행 후 측정한다.
-- 최종 절감량을 계산할 때 계획 수립에 쓴 LLM 토큰을 한 번만 비용에 포함한다.

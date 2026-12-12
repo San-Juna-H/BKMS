@@ -1,4 +1,4 @@
-"""Fresh, ephemeral Codex exec for every request, with measured CLI token usage."""
+"""Fresh, ephemeral Codex app-server thread for every request, with measured CLI token usage."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from concurrent.futures import CancelledError
+from concurrent.futures import CancelledError, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
@@ -48,6 +48,7 @@ DISABLED_FEATURES = (
     "chronicle",
 )
 ISOLATION_CONFIG = (
+    "features.unified_image_budget=false",
     "memories.use_memories=false",
     "memories.generate_memories=false",
     "project_doc_max_bytes=0",
@@ -57,10 +58,7 @@ ISOLATION_CONFIG = (
     'history.persistence="none"',
     "suppress_unstable_features_warning=true",
 )
-DISABLED_HOST_NOTICE = (
-    "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; "
-    "enable `features.code_mode_host` and install `codex-code-mode-host`."
-)
+IMAGE_DETAIL = "high"
 
 
 @dataclass(frozen=True)
@@ -72,21 +70,7 @@ class CodexConfig:
     max_calls: int = 100
     max_input_chars: int = 300_000
     workers: int = 4
-
-
-def read_events(stdout, *, strict=True):
-    events = []
-    for line in stdout.splitlines():
-        if line.strip():
-            try:
-                event = json.loads(line)
-                if not isinstance(event, dict):
-                    raise TypeError("Codex event must be a JSON object")
-                events.append(event)
-            except (TypeError, ValueError):
-                if strict:
-                    raise
-    return events
+    image_detail: str = IMAGE_DETAIL
 
 
 def metering(events):
@@ -117,6 +101,8 @@ class CodexClient:
             "xhigh",
         }:
             raise ValueError("Explicit model and a supported reasoning effort are required")
+        if config.image_detail != IMAGE_DETAIL:
+            raise ValueError(f"Experiment images require detail={IMAGE_DETAIL}")
         if config.max_calls < 1 or config.timeout <= 0 or config.max_input_chars < 1:
             raise ValueError("Call, timeout, and input limits must be positive")
         if type(config.workers) is not int or config.workers < 1:
@@ -143,52 +129,153 @@ class CodexClient:
                 pass
 
     def preflight(self):
+        exe = self.config.executable
         version = subprocess.run(
-            [self.config.executable, "--version"], capture_output=True, text=True, check=True, timeout=15
+            [exe, "--version"], capture_output=True, text=True, check=True, timeout=15
         ).stdout.strip()
-        help_text = subprocess.run(
-            [self.config.executable, "exec", "--help"], capture_output=True, text=True, check=True, timeout=15
-        ).stdout
-        for flag in ("--ephemeral", "--ignore-user-config", "--ignore-rules", "--output-schema", "--json"):
-            if flag not in help_text:
-                raise RuntimeError(f"{version} lacks {flag}; update Codex CLI")
+        # Validate the installed protocol without opening a thread or contacting the model.
+        with tempfile.TemporaryDirectory(prefix="bkms-protocol-") as directory:
+            subprocess.run(
+                [exe, "app-server", "generate-json-schema", "--out", directory],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=15,
+            )
+            spec = json.loads((Path(directory) / "v2/TurnStartParams.json").read_text())
+            definitions = spec["definitions"]
+            if self.config.image_detail not in definitions["ImageDetail"]["enum"]:
+                raise RuntimeError(f"{version} lacks the requested image detail")
+            local = next(
+                t for t in definitions["UserInput"]["oneOf"] if t.get("title") == "LocalImageUserInput"
+            )
+            if (
+                "detail" not in local["properties"]
+                or not {"effort", "outputSchema"} <= spec["properties"].keys()
+            ):
+                raise RuntimeError(f"{version} lacks required turn settings")
         return version
 
-    def command(self, work, schema, output, images):
-        c = self.config
-        cmd = [
-            c.executable,
-            "--no-daemon",
-            "--ask-for-approval",
-            "never",
-            "exec",
-            "--ignore-user-config",
-            "--ignore-rules",
-            "--strict-config",
-            "--ephemeral",
-            "--json",
-            "--skip-git-repo-check",
-            "--sandbox",
-            "read-only",
-            "--color",
-            "never",
-            "--cd",
-            str(work),
-            "--model",
-            c.model,
-            "--output-schema",
-            str(schema),
-            "--output-last-message",
-            str(output),
-        ]
+    def command(self):
+        cmd = [self.config.executable, "--no-daemon", "app-server", "--stdio", "--strict-config"]
         for feature in DISABLED_FEATURES:
             cmd += ["--disable", feature]
         cmd += ["--enable", "skip_host_skill_discovery"]
-        for setting in (*ISOLATION_CONFIG, f"model_reasoning_effort={json.dumps(c.reasoning_effort)}"):
+        for setting in (
+            *ISOLATION_CONFIG,
+            f"model_reasoning_effort={json.dumps(self.config.reasoning_effort)}",
+        ):
             cmd += ["-c", setting]
-        for path in images:
-            cmd += ["--image", str(path)]
-        return [*cmd, "-"]
+        return cmd
+
+    def _turn(self, process, work, prompt, schema, images, events, raw):
+        """Run one ephemeral JSON-RPC turn, with explicit detail on every attachment."""
+
+        def send(method, params, request_id=None):
+            message = {"method": method, "params": params}
+            if request_id is not None:
+                message["id"] = request_id
+            process.stdin.write(dumps(message) + "\n")
+            process.stdin.flush()
+
+        send("initialize", {"clientInfo": {"name": "bkms", "version": "0.1.0"}}, 1)
+        inputs = [
+            {"type": "localImage", "path": str(Path(p).resolve()), "detail": self.config.image_detail}
+            for p in images
+        ]
+        inputs.append({"type": "text", "text": prompt})
+        thread_id = turn_id = message = usage = None
+        confirmed = False
+        for line in process.stdout:
+            event = json.loads(line)
+            method, params = event.get("method", ""), event.get("params", {})
+            # Exclude unrelated account and machine notifications from experiment artifacts.
+            if method.startswith(("account/", "remoteControl/")):
+                continue
+            raw.append(line)
+            if "error" in event or method == "error":
+                raise RuntimeError(f"Codex request failed: {event.get('error', params)}")
+            if "id" in event and method:
+                raise RuntimeError(f"Unexpected Codex server request: {method}")
+            if event.get("id") == 1:
+                send("initialized", {})
+                send(
+                    "thread/start",
+                    {
+                        "model": self.config.model,
+                        "ephemeral": True,
+                        "cwd": str(work),
+                        "sandbox": "read-only",
+                        "approvalPolicy": "never",
+                    },
+                    2,
+                )
+            elif event.get("id") == 2:
+                result = event["result"]
+                if (
+                    thread_id is not None
+                    or not result["thread"]["ephemeral"]
+                    or result["model"] != self.config.model
+                    or result["reasoningEffort"] != self.config.reasoning_effort
+                    or result["sandbox"]["type"] != "readOnly"
+                    or result["approvalPolicy"] != "never"
+                    or result.get("instructionSources")
+                ):
+                    raise RuntimeError("Codex thread settings differ from the experiment")
+                thread_id = result["thread"]["id"]
+                events.append({"type": "thread.started", "thread_id": thread_id})
+                send(
+                    "turn/start",
+                    {
+                        "threadId": thread_id,
+                        "input": inputs,
+                        "model": self.config.model,
+                        "effort": self.config.reasoning_effort,
+                        "outputSchema": schema,
+                    },
+                    3,
+                )
+            elif event.get("id") == 3:
+                turn_id = event["result"]["turn"]["id"]
+            elif method in ("item/started", "item/completed", "turn/completed", "thread/tokenUsage/updated"):
+                if params["threadId"] != thread_id or params.get("turnId", turn_id) != turn_id:
+                    raise RuntimeError("Unexpected Codex thread or turn")
+                if method.startswith("item/"):
+                    item = params["item"]
+                    kind = item["type"]
+                    if kind not in {"userMessage", "agentMessage", "reasoning"}:
+                        raise RuntimeError(f"Unexpected tool/action: {kind}")
+                    if kind == "userMessage":
+                        received = [v for v in item["content"] if v["type"] != "text"]
+                        if received != inputs[:-1]:
+                            raise RuntimeError("Codex changed the requested image attachments or detail")
+                        confirmed = True
+                    elif method == "item/completed" and kind == "agentMessage":
+                        message = item["text"]
+                elif method == "thread/tokenUsage/updated":
+                    # Updates are cumulative for this fresh thread. Never add snapshots together.
+                    usage = params["tokenUsage"]["total"]
+                else:
+                    turn = params["turn"]
+                    if turn["id"] != turn_id or turn["status"] != "completed" or turn.get("error"):
+                        raise RuntimeError(f"Codex turn failed: {turn.get('error')}")
+                    if not confirmed or not message:
+                        raise RuntimeError("Missing input confirmation or final message")
+                    if not usage:
+                        raise RuntimeError("Missing single-turn token usage")
+                    events.append(
+                        {
+                            "type": "turn.completed",
+                            "usage": {
+                                "input_tokens": usage["inputTokens"],
+                                "cached_input_tokens": usage["cachedInputTokens"],
+                                "output_tokens": usage["outputTokens"],
+                                "reasoning_output_tokens": usage["reasoningOutputTokens"],
+                            },
+                        }
+                    )
+                    return json.loads(message)
+        raise RuntimeError("Codex exited without completing the turn")
 
     def complete(self, *, prompt, schema, images, step_id, logical_id, mode, input_record):
         Draft202012Validator.check_schema(schema)
@@ -202,16 +289,18 @@ class CodexClient:
             self.calls += 1
         call_id, started = uuid.uuid4().hex, time.perf_counter()
         image_meta = [
-            {"sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest(), "bytes": Path(p).stat().st_size}
+            {
+                "sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest(),
+                "bytes": Path(p).stat().st_size,
+                "detail": self.config.image_detail,
+            }
             for p in images
         ]
         with tempfile.TemporaryDirectory(prefix="bkms-call-") as tmp:
             root = Path(tmp)
             work = root / "empty"
             work.mkdir()
-            schema_path, output_path = root / "schema.json", root / "answer.json"
-            schema_path.write_text(dumps(schema))
-            command = self.command(work, schema_path, output_path, images)
+            command = self.command()
             self.store.insert(
                 "calls",
                 {
@@ -222,6 +311,7 @@ class CodexClient:
                     "mode": mode,
                     "model": self.config.model,
                     "reasoning_effort": self.config.reasoning_effort,
+                    "image_detail": self.config.image_detail if images else None,
                     "started_at": now(),
                     "status": "running",
                     "input_json": dumps(input_record),
@@ -232,30 +322,33 @@ class CodexClient:
                     "command_json": dumps(command),
                 },
             )
-            events, stdout, stderr, response = [], "", "", None
-            process = None
+            events, raw, response = [], [], None
+            stderr_path = root / "stderr"
             try:
-                # Do not inherit parent thread/session routing. Authentication stays in the user's CLI home.
-                env = {
-                    k: v
-                    for k, v in os.environ.items()
-                    if k
-                    not in {
-                        "CODEX_THREAD_ID",
-                        "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
-                        "CODEX_APP_SERVER_URL",
-                        "CODEX_SESSION_ID",
-                        "CODEX_PARENT_THREAD_ID",
-                    }
-                }
-                with self._lock:
+                # app-server lacks exec's --ignore-user-config. Use a private home with
+                # only the CLI login linked; never copy credentials into run records.
+                home = root / "codex"
+                home.mkdir(mode=0o700)
+                login = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve() / "auth.json"
+                if login.is_file():
+                    (home / "auth.json").symlink_to(login)
+                env = dict(os.environ, CODEX_HOME=str(home))
+                for key in (
+                    "CODEX_THREAD_ID",
+                    "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
+                    "CODEX_APP_SERVER_URL",
+                    "CODEX_SESSION_ID",
+                    "CODEX_PARENT_THREAD_ID",
+                ):
+                    env.pop(key, None)
+                with self._lock, stderr_path.open("w") as err:
                     if self._cancelled:
                         raise CancelledError("Execution was cancelled before launch")
                     process = subprocess.Popen(
                         command,
                         stdin=subprocess.PIPE,
                         stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
+                        stderr=err,
                         text=True,
                         cwd=work,
                         env=env,
@@ -263,53 +356,47 @@ class CodexClient:
                     )
                     self._processes.add(process)
                 try:
-                    stdout, stderr = process.communicate(prompt, timeout=self.config.timeout)
-                except (subprocess.TimeoutExpired, KeyboardInterrupt):
+                    with ThreadPoolExecutor(max_workers=1) as reader:
+                        future = reader.submit(self._turn, process, work, prompt, schema, images, events, raw)
+                        try:
+                            response = future.result(timeout=self.config.timeout)
+                            process.stdin.close()
+                            process.wait(timeout=5)
+                        except TimeoutError as exc:
+                            self._kill(process)
+                            raise subprocess.TimeoutExpired(command, self.config.timeout) from exc
+                        except BaseException:
+                            self._kill(process)
+                            raise
+                finally:
                     self._kill(process)
-                    stdout, stderr = process.communicate()
-                    events = read_events(stdout, strict=False)
-                    raise
-                events = read_events(stdout)
+                    process.wait()
+                    process.stdout.close()
+                    if not process.stdin.closed:
+                        process.stdin.close()
+                    with self._lock:
+                        self._processes.discard(process)
                 if process.returncode:
-                    raise RuntimeError(f"Codex exited {process.returncode}: {stderr[-1800:]}")
-                # Tool use invalidates a closed-input experiment, even if a valid answer follows.
-                forbidden = [
-                    e
-                    for e in events
-                    if e.get("item", {}).get("type")
-                    not in {
-                        None,
-                        "agent_message",
-                        "reasoning",
-                    }
-                    and not (
-                        e.get("item", {}).get("type") == "error"
-                        and e["item"].get("message") == DISABLED_HOST_NOTICE
-                    )
-                ]
-                if forbidden:
-                    raise RuntimeError("Unexpected tool/action event: experiment isolation was violated")
-                if any(e.get("type") in {"error", "turn.failed"} for e in events):
-                    raise RuntimeError("Codex reported an error/failed turn; see stored events")
-                if not metering(events)["usage_complete"]:
                     raise RuntimeError(
-                        "Missing single-turn token usage; refusing an unmetered successful run"
+                        f"Codex exited {process.returncode}: {stderr_path.read_text()[-1800:]}"
                     )
-                threads = [e["thread_id"] for e in events if e.get("type") == "thread.started"]
-                if len(threads) != 1:
-                    raise RuntimeError("Expected exactly one fresh thread")
-                response = json.loads(output_path.read_text())
+                if not metering(events)["usage_complete"]:
+                    raise RuntimeError("Invalid single-turn token usage")
                 Draft202012Validator(schema).validate(response)
             except BaseException as exc:
-                events = read_events(stdout, strict=False)
+                if not stderr_path.exists():
+                    stderr_path.touch()
                 self._finish(
-                    call_id, started, events, stdout, stderr, response, f"{type(exc).__name__}: {exc}"
+                    call_id,
+                    started,
+                    events,
+                    "".join(raw),
+                    stderr_path.read_text(),
+                    response,
+                    f"{type(exc).__name__}: {exc}",
                 )
                 raise
-            finally:
-                with self._lock:
-                    self._processes.discard(process)
-            self._finish(call_id, started, events, stdout, stderr, response)
+            self._finish(call_id, started, events, "".join(raw), stderr_path.read_text(), response)
         return response
 
     def _finish(self, call_id, started, events, stdout, stderr, response, error=None):

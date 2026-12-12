@@ -19,11 +19,6 @@ class Expr:
     args: tuple[Expr, ...] = ()
     value: Any = None
 
-    def refs(self):
-        if self.op == "field":
-            return {tuple(self.value)}
-        return set().union(*(arg.refs() for arg in self.args))
-
     def describe(self):
         if self.op == "field":
             return ".".join(self.value)
@@ -62,7 +57,6 @@ ARITIES = {
     "strip": 1,
     "remove_hyphens": 1,
 }
-NORMALIZERS = {"lower", "upper", "strip", "remove_hyphens"}
 
 
 def check_expr(value, columns):
@@ -86,29 +80,6 @@ def check_expr(value, columns):
         raise ValueError(f"Unsupported expression: {value.op}")
     for arg in value.args:
         check_expr(arg, columns)
-
-
-def through_project(value, fields):
-    """Substitute a Project, including aliases and nested record construction."""
-    if value.op == "field":
-        head, *tail = value.value
-        result = fields[head]
-        for part in tail:
-            if result.op == "record":
-                result = dict(zip(result.value, result.args))[part]
-            elif result.op == "field":
-                result = Expr("field", value=(*result.value, part))
-            else:
-                raise ValueError("Cannot trace a nested field through this expression")
-        return result
-    return Expr(value.op, tuple(through_project(a, fields) for a in value.args), value.value)
-
-
-def key_expression(value):
-    """The prototype recognizes only explicit, null-preserving unary normalizers."""
-    return value.op == "field" or (
-        value.op in NORMALIZERS and len(value.args) == 1 and key_expression(value.args[0])
-    )
 
 
 def encode(value):
@@ -142,6 +113,29 @@ class Node:
     params: dict = field(default_factory=dict)
 
 
+SEMANTIC_OPS = {"SemFilter", "SemExtract", "SemMap", "SemJoin", "SemAggregate"}
+INPUT_COUNTS = {
+    "Scan": 0,
+    "UnionAll": None,  # One or more input relations.
+    **dict.fromkeys({"Project", "Select", "Distinct", "Aggregate"} | (SEMANTIC_OPS - {"SemJoin"}), 1),
+    **dict.fromkeys({"Join", "LeftJoin", "SemiJoin", "CrossJoin", "SemJoin"}, 2),
+}
+
+
+def input_specs(node):
+    """One projection per side. SemJoin can use distinct page keys on the two sides."""
+    fields = node.params["fields"]
+    media = node.params.get("media", {})
+    if node.op == "SemJoin":
+        if not isinstance(fields, dict) or fields.keys() != {"left", "right"}:
+            raise ValueError("SemJoin requires left and right fields")
+        return [
+            (side, fields[side], media.get(side, media if "page_image" in media else {}))
+            for side in ("left", "right")
+        ]
+    return [(None, fields, media)]
+
+
 @dataclass
 class Plan:
     nodes: dict[str, Node] = field(default_factory=dict)
@@ -156,14 +150,6 @@ class Plan:
     def fresh(self, stem):
         name, index = stem, 1
         while name in self.nodes:
-            name = f"{stem}_{index}"
-            index += 1
-        return name
-
-    def fresh_column(self, stem):
-        used = {c for columns in self.schemas().values() for c in columns}
-        name, index = stem, 1
-        while name in used:
             name = f"{stem}_{index}"
             index += 1
         return name
@@ -212,23 +198,10 @@ class Plan:
             node = self.nodes[node_id]
             p = node.params
             incoming = [schemas[i] for i in node.inputs]
-            unary = {
-                "Project",
-                "Select",
-                "Distinct",
-                "Aggregate",
-                "SemFilter",
-                "SemExtract",
-                "SemMap",
-                "SemAggregate",
-            }
-            binary = {"Join", "LeftJoin", "SemiJoin", "CrossJoin"}
-            expected = 0 if node.op == "Scan" else 1 if node.op in unary else 2 if node.op in binary else None
-            if expected is None and node.op != "UnionAll":
+            if node.op not in INPUT_COUNTS:
                 raise ValueError(f"Unknown operator: {node.op}")
-            if (expected is not None and len(incoming) != expected) or (
-                node.op == "UnionAll" and not incoming
-            ):
+            count = INPUT_COUNTS[node.op]
+            if (count is None and not incoming) or (count is not None and len(incoming) != count):
                 raise ValueError(f"Wrong number of inputs for {node.op}")
             if node.op == "Scan":
                 columns = tuple(p["columns"])
@@ -247,20 +220,34 @@ class Plan:
                     raise ValueError("Unknown Distinct key")
             elif node.op == "Aggregate":
                 if p.get("group_by"):
-                    raise ValueError("This prototype supports only global array collection")
+                    raise ValueError("Aggregate only supports global array collection")
                 check_expr(p["collect"], incoming[0])
                 columns = (p["as"],)
-            elif node.op in {"SemFilter", "SemExtract", "SemMap", "SemAggregate"}:
-                columns = incoming[0]
+            elif node.op in SEMANTIC_OPS:
+                columns = join_columns(*incoming) if node.op == "SemJoin" else incoming[0]
                 if not isinstance(p.get("instruction"), str) or not p.get("fields"):
                     raise ValueError("Semantic nodes require instruction and fields")
-                media = p.get("media", {})
-                for name in p["fields"]:
-                    if name in media:
-                        if media[name]["key"] not in columns:
-                            raise ValueError("Missing media source key")
-                    elif name not in columns:
-                        raise ValueError(f"Missing semantic input: {name}")
+                strategy = p.get("strategy", "image")
+                if strategy not in {"image", "text", "batch", "cascade"}:
+                    raise ValueError(f"Unknown strategy at {node.id}")
+                batch = p.get("batch_size")
+                if (strategy == "batch" or batch is not None) and (
+                    strategy != "batch" or type(batch) is not int or batch <= 0 or node.op == "SemAggregate"
+                ):
+                    raise ValueError("Batch requires independent rows and a positive batch size")
+                if p.get("filter_extract") and (node.op != "SemExtract" or p.get("classification")):
+                    raise ValueError("Conditional extraction requires an ordinary SemExtract")
+                for (_, fields, media), source in zip(input_specs(node), incoming, strict=True):
+                    if not isinstance(fields, (list, tuple)) or not fields:
+                        raise ValueError("Expected nonempty semantic input fields")
+                    for name in fields:
+                        if name in media:
+                            if media[name]["key"] not in source:
+                                raise ValueError("Missing media source key")
+                            if strategy == "cascade" and not media[name].get("text_available"):
+                                raise ValueError("Cascade requires a text alternative")
+                        elif name not in source:
+                            raise ValueError(f"Missing semantic input: {name}")
                 if node.op == "SemExtract":
                     schema = p["record_schema"]
                     Draft202012Validator.check_schema(schema)
@@ -391,9 +378,9 @@ class Plan:
         node = self.nodes[node_id]
         parent = node.inputs[input_index]
         p = node.params
-        if node.op in {"SemFilter", "SemExtract", "SemMap", "SemAggregate"}:
-            media = p.get("media", {})
-            return tuple(f"{name}({media[name]['key']})" if name in media else name for name in p["fields"])
+        if node.op in SEMANTIC_OPS:
+            _, fields, media = input_specs(node)[input_index]
+            return tuple(f"{name}({media[name]['key']})" if name in media else name for name in fields)
         if node.op == "Distinct":
             return tuple(p["keys"])
         if node.op in {"CrossJoin", "UnionAll"}:

@@ -80,9 +80,6 @@ def build_plan(text):
         params["fields"] = params.pop("inputs")
         params["media"] = {"page_image": {"key": "page_id", "text_available": True}}
         params["strategy"] = "image"
-        if node_id == "DE":
-            # Explicit contract from Optimizer rule 3, not inferred from a prompt.
-            params["key_filterable"] = ["detail_code"]
         plan.add(node_id, operator, parent, **params)
     base = ["page_id", "page_no", "title"]
     assignment_fields = base + list(declarations[3]["record_schema"]["properties"])
@@ -153,6 +150,7 @@ class Case:
     extracted: dict[str, dict[int, list[dict]]] = field(default_factory=dict)
     expected_rows: list[dict] | None = None
     page_answers: dict[int, dict] = field(default_factory=dict)
+    stage_tables: dict[str, list[dict]] = field(default_factory=dict)
 
     def page_answer(self, page_id):
         if page_id in self.page_answers:
@@ -175,8 +173,62 @@ class Case:
         )
 
 
+def _read_operator_gt(plan, gt):
+    """Read the six output tables without using GT as the execution workload."""
+    schemas = plan.schemas()
+    outputs = {}
+    for node, body in zip(SEMANTIC_NODES, gt.values(), strict=True):
+        (rows,) = tables(body)
+        if rows and tuple(rows[0]) != schemas[node]:
+            raise ValueError(f"Unexpected GT columns for {node}")
+        for row in rows:
+            for key in ("page_id", "page_no", "materials", "missing", "차이·미확인 항목"):
+                if key in row:
+                    row[key] = json.loads(row[key])
+            for key in ("scope_label", "detail_code"):
+                if row.get(key) == "null":
+                    row[key] = None
+        outputs[node] = rows
+
+    for node, parent in (("ME", "M"), ("DE", "D")):
+        selected = {r["page_id"] for r in outputs[parent]}
+        schema = plan.nodes[node].params["record_schema"]
+        validator = Draft202012Validator(schema)
+        for row in outputs[node]:
+            if row["page_id"] not in selected:
+                raise ValueError(f"Unexpected GT page for {node}")
+            validator.validate({key: row[key] for key in schema["properties"]})
+
+    validator = Draft202012Validator(plan.nodes["G"].params["result_schema"])
+    answers = {}
+    for row in outputs["G"]:
+        page_id = row["page_id"]
+        if page_id in answers:
+            raise ValueError(f"Duplicate SemMap GT for page {page_id}")
+        answer = {"판정": row["판정"], "차이·미확인 항목": row["차이·미확인 항목"]}
+        validator.validate(answer)
+        for item in answer["차이·미확인 항목"]:
+            if item["section_page_id"] != page_id:
+                raise ValueError(f"GT issue belongs to another section on page {page_id}")
+            if item["segment_no"] is not None and item["segment_no"] < 1:
+                raise ValueError("GT segment numbers start at 1")
+        answers[page_id] = answer
+    if sorted(answers) != sorted(row["page_id"] for row in outputs["S"]):
+        raise ValueError("Expected one SemMap GT row per selected section")
+
+    return summarize_answers(outputs["G"]), answers, outputs
+
+
+def summarize_answers(rows):
+    """Summarize page verdicts for review without changing the SemMap table."""
+    verdicts = {a["판정"] for a in rows}
+    verdict = "불일치" if "불일치" in verdicts else "일치" if verdicts == {"일치"} else "확인 불가"
+    issues = [item for a in rows for item in a["차이·미확인 항목"]]
+    return {"판정": verdict, "차이·미확인 항목": issues}
+
+
 def read_case(path):
-    """Read the query and final GT; do not infer intermediate operator outputs."""
+    """Read the query and documented GT separately from model execution data."""
     text = Path(path).read_text()
     plan = build_plan(text)
     if text.count("# Ground Truth") != 1:
@@ -186,38 +238,16 @@ def read_case(path):
         raise ValueError("Expected the full PDF page count")
     page_count = int(page_count[1])
     gt = sections(text.split("# Ground Truth", 1)[1])
-    verdict = re.search(r"전체 판정: \*\*(일치|불일치|확인 불가)\*\*", gt["판정"])
-    if verdict is None:
-        raise ValueError("Expected the full-document verdict")
-    items = tables(gt["차이·미확인 항목"])
-    if len(items) != 1:
-        raise ValueError("Expected one GT issue table")
-    answer = {
-        "판정": verdict[1],
-        "차이·미확인 항목": [
-            {key: value if key == "issue" else json.loads(value) for key, value in row.items()}
-            for row in items[0]
-        ],
-    }
-    Draft202012Validator(plan.nodes["G"].params["result_schema"]).validate(answer)
-    for item in answer["차이·미확인 항목"]:
-        if item["segment_no"] is not None and item["segment_no"] < 1:
-            raise ValueError("GT segment numbers start at 1")
-    page_answers = {}
-    if "구간별 판정" in gt:
-        for row in tables(gt["구간별 판정"])[0]:
-            page_id = int(row["PDF 쪽"])
-            verdict = (
-                "불일치" if "불일치" in row["판정"] else "확인 불가" if "확인 불가" in row["판정"] else "일치"
-            )
-            page_answers[page_id] = {
-                "판정": verdict,
-                "차이·미확인 항목": [
-                    i for i in answer["차이·미확인 항목"] if i["section_page_id"] == page_id
-                ],
-            }
+    if len(gt) != len(SEMANTIC_NODES):
+        raise ValueError("Expected one Ground Truth table per semantic operator")
+    answer, page_answers, outputs = _read_operator_gt(plan, gt)
     return Case(
-        plan, hashlib.sha256(text.encode()).hexdigest(), page_count, answer, page_answers=page_answers
+        plan,
+        hashlib.sha256(text.encode()).hexdigest(),
+        page_count,
+        answer,
+        page_answers=page_answers,
+        stage_tables=outputs,
     )
 
 
@@ -292,10 +322,17 @@ def verify(case):
         "documented_answer": case.documented_answer,
         "candidates": [],
     }
+
+    # Physical routing can change, while the final logical operation must not.
+    def logical_map(plan):
+        node = plan.nodes["G"]
+        physical = {"strategy", "batch_size", "routing", "row_batch"}
+        return node.op, node.inputs, {k: v for k, v in node.params.items() if k not in physical}
+
     for candidate in candidates(case.plan):
         plan = candidate.rewrite.plan
         plan.validate()
-        if plan.nodes["G"] != case.plan.nodes["G"]:
+        if logical_map(plan) != logical_map(case.plan):
             raise ValueError(f"{candidate.id}: final comparison instruction/schema/inputs changed")
         item = {
             "id": candidate.id,
@@ -308,22 +345,19 @@ def verify(case):
             actual = trace.semantic_inputs["G"]
             if actual != case.expected_rows:
                 raise ValueError(f"{candidate.id}: Final semantic input differs from supplied workload")
-            for node_id in ("M", "D", "S", "ME", "J", "U"):
+            for node_id in ("M", "D", "S", "ME", "DE", "J", "U"):
                 if trace.rows[node_id] != baseline.rows[node_id]:
                     raise ValueError(f"{candidate.id}: rows differ at {node_id}")
-            restricted = [n for n in plan.nodes.values() if n.params.get("restriction")]
-            allowed = trace.rows[restricted[0].params["restriction"]["key_relation"]] if restricted else None
             item.update(
                 filter_pages={k: [row["page_id"] for row in trace.rows[k]] for k in ("M", "D", "S")},
                 detail_codes=[row["detail_code"] for row in trace.rows["DE"]],
-                allowed_keys=allowed,
                 join_rows=len(trace.rows["J"]),
                 final_input=actual,
                 final_input_equal=True,
                 filter_row_evaluations=sum(
                     len(trace.semantic_inputs[n.id])
                     for n in plan.nodes.values()
-                    if n.op == "SemFilter" or n.params.get("classification")
+                    if n.op == "SemFilter" or n.params.get("classification") or n.params.get("filter_extract")
                 ),
             )
         output["candidates"].append(item)

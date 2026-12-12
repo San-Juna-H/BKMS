@@ -7,14 +7,28 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from .plan import Node, Plan, col, encode, expr, key_expression, literal, through_project
+from .plan import SEMANTIC_OPS, Node, Plan, col, encode, expr, input_specs, literal
 
 
 @dataclass(frozen=True)
 class Rules:
-    cascade: bool = True
-    filter_fusion: bool = True
-    extract_restriction: bool = True
+    cascade: bool = False
+    filter_fusion: bool = False
+    filter_extract_fusion: bool = False
+    batch: bool = False
+
+    @property
+    def strategy(self):
+        return "batch" if self.batch else "cascade" if self.cascade else "image"
+
+
+VARIANTS = {
+    "V0": Rules(),
+    "V1": Rules(batch=True, filter_fusion=True),
+    "V2": Rules(batch=True, filter_extract_fusion=True),
+    "V3": Rules(cascade=True, filter_fusion=True),
+    "V4": Rules(cascade=True, filter_extract_fusion=True),
+}
 
 
 @dataclass
@@ -69,10 +83,9 @@ def subset_classifier(node, indices):
 def _cascade(result):
     for node in result.plan.nodes.values():
         p = node.params
-        eligible = node.op == "SemFilter" or (node.op == "SemExtract" and p.get("classification"))
-        if not eligible:
+        if node.op not in SEMANTIC_OPS:
             continue
-        media = [p.get("media", {})[f] for f in p["fields"] if f in p.get("media", {})]
+        media = [sources[f] for _, fields, sources in input_specs(node) for f in fields if f in sources]
         if p.get("strategy", "image") != "image":
             reason = "Only an image strategy is eligible; preserve explicit existing strategies"
         elif not media or not all(m.get("text_available") for m in media):
@@ -191,103 +204,149 @@ def _filter_fusion(result, max_instruction_chars):
         )
 
 
-def _restriction_match(plan, join):
-    if join.params.get("null_safe"):
-        return None, "Null-safe equality is not supported by the non-null key restriction"
-    if len(join.params["keys"]) != 1:
-        return None, "Only single-key equality joins are supported"
-    left_expr, right_expr = join.params["keys"][0]
-    if not key_expression(left_expr) or not key_expression(right_expr):
-        return None, "Join keys must use explicit supported deterministic normalizers"
-    current = join.inputs[1]
-    expected_consumer = join.id
-    path = []
-    while True:
-        if plan.consumers(current) != {expected_consumer}:
-            return None, "Right extraction or projection has another consumer requiring the full result"
-        node = plan.nodes[current]
-        path.append(current)
-        if node.op != "Project":
-            break
-        try:
-            right_expr = through_project(right_expr, node.params["fields"])
-        except (KeyError, ValueError):
-            return None, "Cannot resolve the join key through Project"
-        expected_consumer, current = current, node.inputs[0]
-    if node.op != "SemExtract" or node.params.get("restriction"):
-        return None, "Right input is not an unrestricted SemExtract through row-preserving Projects"
-    if not key_expression(right_expr):
-        return None, "Projected join key is not a supported field normalization"
-    fields = {path[0] for path in right_expr.refs()}
-    extracted = set(node.params["record_schema"].get("properties", {}))
-    permitted = set(node.params.get("key_filterable", []))
-    if len(fields) != 1 or not fields <= extracted or not fields <= permitted:
-        return None, "Extraction must explicitly permit independent restriction by this output field"
-    left = join.inputs[0]
-    if left == current or current in plan.ancestors(left):
-        return None, "Left keys depend on the right extraction; rewriting would create a cycle"
-    return (node, left_expr, right_expr, path), None
-
-
-def _extract_restriction(result):
+def _filter_extract_fusion(result, max_instruction_chars):
+    """Only fuse an eligible single-consumer filter feeding an ordinary extraction."""
     plan = result.plan
-    joins = [n for n in plan.nodes.values() if n.op in {"Join", "LeftJoin"}]
-    for join in joins:
-        match, reason = _restriction_match(plan, join)
-        if match is None:
-            result.report("extract_restriction", [join.id], reason)
+    for extract in list(plan.nodes.values()):
+        p = extract.params
+        if extract.op != "SemExtract" or p.get("classification") or p.get("filter_extract"):
             continue
-        extraction, left_expr, right_expr, path = match
-        original_columns = plan.schemas()[extraction.id]
-        key_name = plan.fresh_column("_join_key")
-        allowed = plan.fresh_column("_allowed_keys")
-        key_project = _new(plan, f"{join.id}_key", "Project", join.inputs[0], fields={key_name: left_expr})
-        key_select = _new(
-            plan, f"{join.id}_nonnull", "Select", key_project, predicate=expr("not_null", col(key_name))
+        parent = plan.nodes[extract.inputs[0]]
+        if parent.op != "SemFilter":
+            continue
+        f = parent.params
+        pair = [parent.id, extract.id]
+        if plan.consumers(parent.id) != {extract.id}:
+            result.report("filter_extract_fusion", pair, "Filter output is also consumed elsewhere")
+            continue
+        if (
+            f.get("strategy", "image") != "image"
+            or p.get("strategy", "image") != "image"
+            or any(f.get(k) != p.get(k) for k in ("media", "model", "reasoning_effort", "image_detail"))
+            or not set(f.get("media", {})).intersection(f["fields"], p["fields"])
+        ):
+            result.report(
+                "filter_extract_fusion", pair, "Both operators must read the same image and settings"
+            )
+            continue
+        instruction = f"필터 조건\n{f['instruction']}\n\n통과한 경우의 추출 지시\n{p['instruction']}"
+        if max_instruction_chars is not None and len(instruction) > max_instruction_chars:
+            result.report("filter_extract_fusion", pair, "Combined instruction exceeds the configured limit")
+            continue
+        extract.inputs = parent.inputs
+        p.update(
+            fields=list(dict.fromkeys([*f["fields"], *p["fields"]])),
+            instruction=instruction,
+            filter_extract={"origin": parent.id, "condition": f["instruction"]},
         )
-        distinct = _new(plan, f"{join.id}_distinct", "Distinct", key_select, keys=[key_name])
-        aggregate = _new(
-            plan, f"{join.id}_key_array", "Aggregate", distinct, collect=col(key_name), **{"as": allowed}
-        )
-        cross = _new(plan, f"{extraction.id}_with_keys", "CrossJoin", extraction.inputs[0], aggregate)
-        params = copy.deepcopy(extraction.params)
-        params["fields"] = [*params["fields"], allowed]
-        params["instruction"] += (
-            f"\n출력 레코드에서 {right_expr.describe()} 값이 입력 필드 {allowed} 배열에 포함되는 대상만 "
-            "추출하라. 원래 출력 필드와 값의 표현 방식은 유지하라."
-        )
-        params["restriction"] = {
-            "allowed_field": allowed,
-            "key": right_expr,
-            "key_relation": aggregate,
-            "origin": extraction.id,
-            "empty_keys": "empty_relation_without_model_call",
-            "fallback": {
-                "instruction": extraction.params["instruction"],
-                "fields": extraction.params["fields"],
-                "when": ["uncertain_keys", "input_limit", "insufficient_extraction_evidence"],
-                "max_retries": 1,
-            },
-        }
-        restricted = _new(plan, f"{extraction.id}_restricted", "SemExtract", cross, **params)
-        selected = _new(
-            plan,
-            f"{extraction.id}_allowed",
-            "Select",
-            restricted,
-            predicate=expr("contains", col(allowed), right_expr),
-        )
-        # Retain the old id and schema, so every original Project and downstream edge stays intact.
-        plan.nodes[extraction.id] = Node(
-            extraction.id, "Project", (selected,), {"fields": {c: col(c) for c in original_columns}}
-        )
-        plan.validate()
         result.report(
-            "extract_restriction",
-            [join.id, *path],
-            "Project → Select → Distinct → Aggregate → CrossJoin; restore original extraction schema",
+            "filter_extract_fusion",
+            pair,
+            "Conditional extraction with a separate filter decision",
             applied=True,
         )
+    plan.prune().validate()
+
+
+BATCH_SIZE = 5
+
+
+def _batch(result):
+    plan = result.plan
+    for node in plan.nodes.values():
+        p = node.params
+        if node.op not in SEMANTIC_OPS:
+            continue
+        if node.op == "SemAggregate":
+            result.report("batch", [node.id], "One global aggregate already receives the entire input")
+            continue
+        if p.get("strategy", "image") != "image":
+            result.report("batch", [node.id], "Preserve explicit existing strategy")
+            continue
+        # Keep the compact (page, condition) format for filters on unique pages.
+        # Other operators may have multiple inputs for a single page or no page key.
+        key = p.get("media", {}).get("page_image", {}).get("key")
+        if (node.op == "SemFilter" or p.get("classification")) and (
+            "page_image" not in p["fields"] or (key,) not in plan.unique_keys(node.inputs[0])
+        ):
+            if p.get("classification"):
+                result.report("batch", [node.id], "Classifier needs a unique page key")
+                continue
+            p["row_batch"] = True
+        p.update(strategy="batch", batch_size=BATCH_SIZE)
+        result.report("batch", [node.id], "Group independent inputs, preserving their order", applied=True)
+
+
+def row_batch(node):
+    p = node.params
+    return bool(
+        p.get("batch_size")
+        and (
+            p.get("row_batch")
+            or (node.op == "SemFilter" and "page_image" not in p["fields"])
+            or (node.op in {"SemMap", "SemExtract", "SemJoin"} and not p.get("classification"))
+        )
+    )
+
+
+def batch_request(node, rows, book=None):
+    """Build the wire schema for the actual batch, including a short final batch."""
+    p = node.params
+    count = len(rows)
+    if not 0 < count <= p["batch_size"]:
+        raise ValueError("Batch size out of range")
+    if row_batch(node):
+        if book is None:
+            from ..prompts import PromptBook
+
+            book = PromptBook()
+        ids = list(range(1, count + 1))
+        item = _object(
+            {
+                "row_id": {"type": "integer", "enum": ids},
+                "answer": book.answer_schema(node),
+                "evidence": _object({"sufficient": {"type": "boolean"}}),
+            }
+        )
+        wire = copy.deepcopy(node)
+        wire.params.update(
+            row_batch=True,
+            answer_schema=_object(
+                {
+                    "items": {"type": "array", "items": item, "minItems": count, "maxItems": count},
+                    "reason": {"type": "string"},
+                }
+            ),
+        )
+        return wire, ids
+    key = p["media"]["page_image"]["key"]
+    ids = [r[key] for r in rows]
+    if not 0 < len(ids) <= p["batch_size"] or len(set(ids)) != len(ids):
+        raise ValueError("Expected a nonempty batch with unique page IDs within the configured size")
+    spec = p.get("classification")
+    conditions = spec["conditions"] if spec else [{"predicate_id": node.id, "instruction": p["instruction"]}]
+    predicates = [c["predicate_id"] for c in conditions]
+    n = len(ids) * len(predicates)
+    item = _object(
+        {
+            "page_id": {"type": "integer", "enum": ids},
+            "predicate_id": {"type": "string", "enum": predicates},
+            "decision": {"type": "boolean"},
+            "reason": {"type": "string"},
+            "evidence": _object({"sufficient": {"type": "boolean"}}),
+        }
+    )
+    request = copy.deepcopy(node)
+    request.params.update(
+        instruction=json.dumps(conditions, ensure_ascii=False),
+        answer_schema=_object(
+            {
+                "records": {"type": "array", "items": item, "minItems": n, "maxItems": n},
+                "reason": {"type": "string"},
+            }
+        ),
+    )
+    return request, [(i, pred) for i in ids for pred in predicates]
 
 
 def optimize(plan: Plan, rules: Rules = Rules(), *, max_instruction_chars: int | None = None) -> Rewrite:
@@ -297,11 +356,17 @@ def optimize(plan: Plan, rules: Rules = Rules(), *, max_instruction_chars: int |
         raise ValueError("max_instruction_chars must be positive")
     original_schemas = plan.schemas()
     baseline = {name: original_schemas[node] for name, node in plan.outputs.items()}
+    if rules.batch and rules.cascade:
+        raise ValueError("Batch and Cascade cannot be combined")
+    if rules.filter_fusion and rules.filter_extract_fusion:
+        raise ValueError("Choose one logical fusion")
     result = Rewrite(plan.clone().prune())
     if rules.filter_fusion:
         _filter_fusion(result, max_instruction_chars)
-    if rules.extract_restriction:
-        _extract_restriction(result)
+    if rules.filter_extract_fusion:
+        _filter_extract_fusion(result, max_instruction_chars)
+    if rules.batch:
+        _batch(result)
     if rules.cascade:
         _cascade(result)
     result.plan.prune().validate()
@@ -325,22 +390,11 @@ class Candidate:
 
 
 def candidates(plan, **options):
-    """Use the V0–V7 ordering in Experiments.md and identify identical plans."""
+    """The five fixed plans in Experiments.md, in submission order."""
     seen, output = {}, []
-    switches = [
-        Rules(False, False, False),
-        Rules(True, False, False),
-        Rules(False, True, False),
-        Rules(False, False, True),
-        Rules(True, True, False),
-        Rules(True, False, True),
-        Rules(False, True, True),
-        Rules(True, True, True),
-    ]
-    for index, rules in enumerate(switches):
+    for name, rules in VARIANTS.items():
         rewrite = optimize(plan, rules, **options)
         digest = rewrite.plan.fingerprint()
-        candidate = Candidate(f"V{index}", rules, rewrite, seen.get(digest))
-        seen.setdefault(digest, candidate.id)
-        output.append(candidate)
+        output.append(Candidate(name, rules, rewrite, seen.get(digest)))
+        seen.setdefault(digest, name)
     return output

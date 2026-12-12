@@ -9,6 +9,15 @@ def dumps(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def payload_for_rows(node, values):
+    """The estimator and the executor must assign the same batch-local row IDs."""
+    if node.params.get("row_batch"):
+        return [{"row_id": i, "input": value} for i, value in enumerate(values, 1)]
+    if node.op == "SemAggregate" or node.params.get("batch_size"):
+        return values
+    return values[0]
+
+
 def aggregate_is_flat(schema):
     """Flatten closed object results only when the evidence column cannot collide."""
     return (
@@ -69,12 +78,29 @@ class PromptBook:
         for key in ("record_schema", "result_schema"):
             if "{" + key + "}" in schema:
                 schema = schema.replace("{" + key + "}", dumps(node.params.get(key, {"type": "string"})))
-        return json.loads(schema)
+        result = json.loads(schema)
+        if node.params.get("filter_extract"):
+            result["properties"] = {"decision": {"type": "boolean"}, **result["properties"]}
+            result["required"].insert(0, "decision")
+        return result
 
-    def render(self, node, payload):
+    def render(self, node, payload, *, mode=None):
+        p = node.params
+        if p.get("batch_size") and not p.get("row_batch"):
+            operator = self.block("### Batch 판정 Prompt")
+        elif p.get("classification"):
+            operator = self.block("### 통합 분류 Prompt")
+        else:
+            operator = self.block("## Operator Prompt", self.operator_section(node.op))
+            if p.get("filter_extract"):
+                operator += "\n" + self.block("### Filter–Extract Fusion 추가 지시문")
+            if p.get("row_batch"):
+                operator = self.block("### 행 단위 Batch Prompt") + "\n" + operator
+        if mode == "text" and p.get("strategy") == "cascade":
+            operator += "\n" + self.block("### Cascade OCR Prompt")
         return self.template.format(
             common_prompt=self.common,
-            operator_prompt=self.block("## Operator Prompt", self.operator_section(node.op)),
+            operator_prompt=operator,
             answer_schema=json.dumps(self.answer_schema(node), ensure_ascii=False, indent=2),
             instruction=node.params["instruction"],
             input_json=dumps(payload),

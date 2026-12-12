@@ -45,6 +45,15 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
+def step_rows(store, name):
+    matches = [step for step in store.data["steps"] if step["name"] == name]
+    if len(matches) != 1 or matches[0]["status"] != "completed":
+        raise ValueError(f"Expected one completed {name} step")
+    step_id = matches[0]["step_id"]
+    rows = (r for r in store.records("rows") if r["step_id"] == step_id)
+    return [json.loads(row["row_json"]) for row in sorted(rows, key=lambda r: r["row_no"])]
+
+
 def run_path(directory, run_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", run_id):
         raise ValueError("Invalid run_id")
@@ -64,6 +73,7 @@ class Store:
     def __init__(self, directory: Path):
         self._lock = RLock()
         self.directory = Path(directory)
+        self._thread_index = {}
         self.data = {
             "format_version": 1,
             "run": None,
@@ -138,6 +148,7 @@ class Store:
             "status": "running",
             "model": config["model"],
             "reasoning_effort": config["reasoning_effort"],
+            "image_detail": config["image_detail"],
             "strategy": config["strategy"],
             "task": config["task"],
             "config_json": dumps(config),
@@ -205,8 +216,13 @@ class Store:
         for path in self.directory.glob("*.json"):
             if path.stem == self.data["run"]["run_id"]:
                 continue
-            previous = self.read(self.directory, path.stem)
-            if any(c.get("thread_id") == thread_id for c in previous.data["calls"]):
+            # Avoid rereading every full previous run on every subsequent call.
+            stat = path.stat()
+            stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+            if path not in self._thread_index or self._thread_index[path][0] != stamp:
+                previous = self.read(self.directory, path.stem)
+                self._thread_index[path] = (stamp, {c.get("thread_id") for c in previous.records("calls")})
+            if thread_id in self._thread_index[path][1]:
                 return True
         return False
 
@@ -225,7 +241,15 @@ class Store:
             k: run[k]
             for k in ("run_id", "started_at", "status", "model", "reasoning_effort", "strategy", "task")
         }
+        elapsed = None
+        if run.get("finished_at") and run.get("started_at"):
+            elapsed = (
+                datetime.fromisoformat(run["finished_at"]) - datetime.fromisoformat(run["started_at"])
+            ).total_seconds()
         result.update(
+            variant=json.loads(run["config_json"]).get("variant"),
+            elapsed_seconds=elapsed,
+            image_detail=run.get("image_detail"),
             calls=len(calls),
             failed_calls=sum(c["status"] == "failed" for c in calls),
             image_calls=sum(c["mode"] == "image" for c in calls),
