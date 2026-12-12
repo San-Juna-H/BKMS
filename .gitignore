@@ -18,9 +18,8 @@ __pycache__/
 /data/ocr/*
 !/data/ocr/README.md
 
-# Keep the reference implementation, not its course datasets and notebooks.
-/ref/*
-!/ref/snusemo/
+# Course handouts and notebooks stay local.
+/ref/
 
 # Only the final submission results are versioned.
 /experiments/*

@@ -1,4 +1,4 @@
-"""DataFrame -> DataFrame operators and step traces, adapted from ref/snusemo/core.py."""
+"""DataFrame operators and step traces adapted from the snusemo course example."""
 
 from __future__ import annotations
 

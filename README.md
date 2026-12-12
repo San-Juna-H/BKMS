@@ -52,5 +52,5 @@ uv run bkms report --run-id RUN_ID
 | `codex.py`, `store.py` | 독립 세션 호출과 실행 기록 |
 | `config.py`, `study.py`, `evaluation.py` | 실행 설정, 실험 관리, 단계별 채점과 보고서 작성 |
 
-- DataFrame 기반 연산자 구조는 `ref/snusemo`를 참고했다.
+- DataFrame 기반 연산자 구조는 수업 실습용 엔진 `snusemo`를 참고했다.
 - 원본 PDF·SQLite·개별 실행 기록은 로컬에 보관한다. 실험 결과 중 `experiments/final/`만 버전 관리한다.
