@@ -1,14 +1,16 @@
 # 1. 실행 계획과 결과
 
-- [거실 바닥 재료 비교 질의](<Use Case.md>)를 PDF 전체 669쪽에서 계획별로 한 번씩 총 5회 실행했다. 기준선 V0와 [논리적·물리적 최적화](Optimizer.md)의 $2\times2$ 조합을 비교한다.
+- [거실 바닥 재료 비교 질의](<Use Case.md>)를 PDF 669쪽 전체에서 계획별로 한 번씩 실행한다. [논리적·물리적 최적화](Optimizer.md)를 각각 적용하지 않는 경우까지 포함해 $3\times3$으로 비교한다.
 
-| 물리적 최적화 ↓ / 논리적 최적화 → | Filter Fusion | Filter–Extract Fusion |
-| --- | --- | --- |
-| **Batch** | V1 | V2 |
-| **Cascade** | V3 | V4 |
+| 물리적 최적화 ↓ / 논리적 최적화 → | 없음 | Filter Fusion | Filter–Extract Fusion |
+| --- | --- | --- | --- |
+| **없음** | V0 | V5 | V6 |
+| **Batch** | V7 | V1 | V2 |
+| **Cascade** | V8 | V3 | V4 |
 
-- V0는 최적화 전 기준선이다. V1–V4는 선택한 규칙을 DAG 전체에서 조건이 맞는 곳마다 적용한다.
-- 각 계획을 V0와 비교한다. 같은 열에서는 물리적 최적화의 차이를, 같은 행에서는 논리적 최적화의 차이를 본다.
+- **단독 효과**는 V5–V8을 각각 기준선 V0와 비교한다. 선택한 규칙은 DAG 전체에서 적용 조건을 만족하는 모든 곳에 적용한다.
+- **조합 효과**는 V1–V4를 같은 행과 열의 단독 계획과 비교한다. V1과 V5의 차이는 Filter Fusion에 Batch를 추가한 효과다. V1과 V7의 차이는 Batch에 Filter Fusion을 추가한 효과다.
+- V0–V4의 기존 실측값을 유지하고 V5–V8만 추가로 실행한다.
 
 ## 정밀도와 재현율 비교표
 
@@ -33,7 +35,7 @@
 | V4 | Cascade + Filter–Extract Fusion | 2,038 | 22,219,769 | 2,844.83 |
 
 - **V1**은 여섯 단계에서 정밀도와 재현율이 모두 100%였다. V0 대비 호출 수가 93.17%, 총 토큰이 85.34%, 실행시간이 73.24% 줄었다.
-- 다섯 계획 모두 단면 13쪽의 판정이 GT와 같았다. 각 계획에서 7건은 일치, 2건은 불일치(146·148쪽), 4건은 확인 불가였다. 근거 문구의 완전 일치는 별도 지표다.
+- V0–V4에서 단면 13쪽의 판정이 GT와 같았다. 각 계획에서 7건은 일치, 2건은 불일치(146·148쪽), 4건은 확인 불가였다. 근거 문구의 완전 일치는 별도 지표다.
 - [실행 보고서](../experiments/final/report.md)와 [채점 세부 내역](../experiments/final/comparison.json)에 실측값을 기록했다. 같은 도면과 질의에 계획별로 한 번씩 실행한 결과다.
 
 # 2. 입력과 호출 수
@@ -53,10 +55,15 @@
 | V2 | $134$ | $134$ | $134$ | $b(s_2)$ | 0 | $405$ |
 | V3 | $669$ | $m_3$ | $d_3$ | $s_3$ | $r_3$ | $686+r_3$ |
 | V4 | $669$ | $669$ | $669$ | $s_4$ | $r_4$ | $2020+r_4$ |
+| V5 | $669$ | $m_5$ | $d_5$ | $s_5$ | 0 | $686$ |
+| V6 | $669$ | $669$ | $669$ | $s_6$ | 0 | $2020$ |
+| V7 | $3\times134$ | $b(m_7)$ | $b(d_7)$ | $b(s_7)$ | 0 | $407$ |
+| V8 | $3\times669$ | $m_8$ | $d_8$ | $s_8$ | $r_8$ | $2024+r_8$ |
 
 - 마지막 열은 $m=1$, $d=3$, $s=13$일 때의 계산값이다. 실제 비용은 각 계획의 출력과 재호출 기록으로 계산한다.
-- V1·V3은 M·D·S를 함께 판정한다. ME와 DE는 각각 M과 D를 통과한 쪽만 읽는다.
-- V2·V4는 M→ME와 D→DE를 각각 통합해 전체 669쪽을 읽는다. 필터 열에는 S만 센다.
+- V1·V3·V5는 M·D·S를 함께 판정한다. ME와 DE는 각각 M과 D를 통과한 쪽만 읽는다.
+- V2·V4·V6은 M→ME와 D→DE를 각각 통합해 전체 669쪽을 읽는다. 필터 열에는 S만 센다.
+- V0·V7·V8은 세 필터를 따로 실행한다. V7은 최대 5행을 묶고 V8은 OCR 근거가 부족한 행만 이미지로 재평가한다.
 
 # 3. 채점 기준과 비용 지표
 
@@ -116,15 +123,22 @@ $$
 
 ## 실행 명령
 
-- `study prepare`는 모델 호출 없이 입력을 검사하고 새 디렉터리에 다섯 계획과 프롬프트를 저장한다. 아래 예시는 완료된 실험을 보존하기 위해 별도 경로를 쓴다.
-- **`study run`은 실제 모델을 호출한다.** V0부터 V4까지 한 번씩 실행하고 비교표를 작성한다.
+- `study prepare`는 모델 호출 없이 입력을 검사하고 새 디렉터리에 아홉 계획과 프롬프트를 저장한다.
+- **`study run`은 실제 모델을 호출한다.** 기본값은 V0–V8 전체 실행이다.
 
 ```bash
 uv run bkms study prepare --directory experiments/new-study
 uv run bkms study run --directory experiments/new-study
 ```
 
-- 로컬에 원본 호출 기록이 있을 때 제출용 보고서를 다시 만들려면 `uv run bkms study report --directory experiments/final`을 실행한다.
+- 아래 명령은 V0–V4의 원본 호출 기록을 다시 채점하고 기존 비교표와 대조한다. 입력·프롬프트·GT·실행 설정과 기존 계획이 같을 때 V5–V8만 실행한다.
+
+```bash
+uv run bkms study prepare --reuse-study experiments/final --directory experiments/expanded
+uv run bkms study run --directory experiments/expanded
+```
+
+- 보고서는 `uv run bkms study report --directory experiments/expanded`로 다시 만든다. 기존 비교표와 추가 실험의 원본 호출 기록이 필요하다.
 
 ## 오류 처리
 
@@ -134,6 +148,6 @@ uv run bkms study run --directory experiments/new-study
 
 ## 기록과 검수
 
-- `experiments/final/runs/`에 실행별 JSON을 저장한다. `step_id`로 단계와 호출을 연결하고 `logical_id`로 최초 호출과 재호출을 대조한다.
+- V0–V4의 원본 호출은 `experiments/final/runs/`에, V5–V8은 `experiments/expanded/runs/`에 저장한다. `step_id`로 단계와 호출을 연결하고 `logical_id`로 최초 호출과 재호출을 대조한다.
 - `report.md`는 비교표와 쪽별 검수 결과를, `comparison.json`은 실행 ID와 단계별 점수를 담는다.
 - 자동 채점은 공백과 유니코드 표기를 정규화한다. 원본 대조 결과는 자동 점수와 구분한다. 사람의 최종 검수는 아직 기록하지 않았다.

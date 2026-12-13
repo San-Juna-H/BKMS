@@ -1,8 +1,9 @@
-"""Prepare, explicitly execute, and review the five fixed full-document experiments."""
+"""Prepare, execute, and compare full-document experiments."""
 
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
@@ -22,6 +23,8 @@ from .prompts import PromptBook
 from .semantic import ROUTING_POLICY
 from .source import PageSource, load_pages, sha256_file
 from .store import Store, clean, digest, dumps, now, step_rows
+
+ORIGINAL_PLANS = ("V0", "V1", "V2", "V3", "V4")
 
 
 def write_json(path, data):
@@ -86,7 +89,7 @@ def baseline_workload(path, case, args):
 
 
 def prepare(args):
-    """Freeze all five plans. Optional workload estimates never select or replace a run."""
+    """Freeze plans and prompts. Optional estimates never select a plan."""
     directory = Path(args.directory)
     if directory.exists():
         raise ValueError("Study directory already exists; choose a new directory")
@@ -174,6 +177,8 @@ def prepare(args):
         "ground_truth": case.documented_answer,
         "page_ground_truth": case.page_answers,
     }
+    if args.reuse_study:
+        manifest["reuse"] = freeze_previous(args.reuse_study, directory, manifest)
     directory.mkdir(parents=True)
     (directory / "query.md").write_text(query_text, encoding="utf-8")
     (directory / "operators.md").write_text(book.text, encoding="utf-8")
@@ -182,7 +187,11 @@ def prepare(args):
         directory / "state.json",
         {"status": "prepared", "selection_sha256": digest(manifest), "runs": {}, "reviews": {}},
     )
-    print(dumps({"status": "prepared", "plans": list(VARIANTS), "model_calls": 0, "directory": directory}))
+    print(
+        dumps(
+            {"status": "prepared", "plans": local_plans(manifest), "model_calls": 0, "directory": directory}
+        )
+    )
     return manifest
 
 
@@ -192,6 +201,53 @@ def read_study(directory):
     if manifest.get("version") != 2 or state["selection_sha256"] != digest(manifest):
         raise ValueError("Frozen selection was modified")
     return manifest, state
+
+
+def freeze_previous(source, directory, manifest):
+    """Bind the five original results to their raw runs and the current scoring rules."""
+    previous, state = read_study(source)
+    if state["status"] != "completed" or tuple(previous["plans"]) != ORIGINAL_PLANS or "reuse" in previous:
+        raise ValueError("Expected a completed V0–V4 study")
+    for key in (
+        "config",
+        "environment",
+        "pdf_sha256",
+        "database_sha256",
+        "input_sha256",
+        "snapshots",
+        "ground_truth",
+        "page_ground_truth",
+    ):
+        if digest(previous[key]) != digest(manifest[key]):
+            raise ValueError(f"Previous study differs: {key}")
+    for key in ("plans", "rules", "rewrites"):
+        if digest(previous[key]) != digest({v: manifest[key][v] for v in ORIGINAL_PLANS}):
+            raise ValueError(f"Previous study differs: {key}")
+    rows = clean(comparison(source))
+    if not all(row["complete_usage"] for row in rows) or rows != read_json(source / "comparison.json"):
+        raise ValueError("Prior measurements are incomplete or differ from the saved report")
+    return {
+        "directory": os.path.relpath(source.resolve(), directory.resolve()),
+        "selection_sha256": state["selection_sha256"],
+        "code_sha256": previous["code_sha256"],
+        "cli_version": state["cli_version"],
+        "comparison_sha256": digest(rows),
+    }
+
+
+def previous_rows(directory, manifest):
+    if "reuse" not in manifest:
+        return []
+    reuse = manifest["reuse"]
+    rows = read_json(directory / reuse["directory"] / "comparison.json")
+    if digest(rows) != reuse["comparison_sha256"]:
+        raise ValueError("Prior report changed after selection")
+    return rows
+
+
+def local_plans(manifest):
+    reused = ORIGINAL_PLANS if "reuse" in manifest else ()
+    return [v for v in manifest["plans"] if v not in reused]
 
 
 def run_study(args):
@@ -212,10 +268,12 @@ def run_study(args):
     if digest(clean(pages.to_dict("records"))) != manifest["input_sha256"]:
         raise ValueError("Page rows changed after selection")
     plans = {key: Plan.from_dict(plan) for key, plan in manifest["plans"].items()}
-    if set(plans) != set(VARIANTS):
-        raise ValueError("Expected the five fixed plans")
+    if tuple(plans) != tuple(VARIANTS):
+        raise ValueError("Expected the nine fixed plans")
     book = PromptBook(directory / "operators.md")
     cli_version = CodexClient(client_config(config), None).preflight()
+    if previous_rows(directory, manifest) and cli_version != manifest["reuse"]["cli_version"]:
+        raise ValueError("CLI version differs from previous study")
     source = PageSource(config["pdf"], pages, config["dpi"])
     try:
         # Atomic one-shot marker also prevents concurrent execution of the same study.
@@ -223,7 +281,8 @@ def run_study(args):
             marker.write(now())
         state.update(status="running", started_at=now(), cli_version=cli_version)
         write_json(directory / "state.json", state)
-        for variant, rules in VARIANTS.items():
+        for variant in local_plans(manifest):
+            rules = VARIANTS[variant]
             # Give each timed run the same cold image cache.
             source.cache.clear()
             store = Store(directory / "runs")
@@ -277,9 +336,9 @@ def run_study(args):
 def comparison(directory):
     manifest, state = read_study(directory)
     directory = Path(directory)
-    rows = []
+    rows = previous_rows(directory, manifest)
 
-    for variant in VARIANTS:
+    for variant in local_plans(manifest):
         run_id = state["runs"].get(variant)
         applied = {change["rule"] for change in manifest["rewrites"][variant]["applied"]}
         row = {
@@ -298,6 +357,16 @@ def comparison(directory):
         }
         if run_id:
             store = Store.read(directory / "runs", run_id)
+            run = store.data["run"]
+            config = json.loads(run["config_json"])
+            if (
+                config["variant"] != variant
+                or config["selection_sha256"] != state["selection_sha256"]
+                or config["plan"] != manifest["plans"][variant]
+                or run["cli_version"] != state["cli_version"]
+                or any(run[k] != manifest[k] for k in ("input_sha256", "code_sha256"))
+            ):
+                raise ValueError(f"Run does not match the frozen study: {variant}")
             usage = store.usage(run_id)
             row.update(
                 status=usage["status"],
@@ -345,18 +414,36 @@ def comparison(directory):
 
 def report_study(args):
     rows = comparison(args.directory)
+    by_id = {row["variant"]: row for row in rows}
 
     def fmt(value):
         return f"{value:,.2f}" if isinstance(value, float) else str(value) if value is not None else "N/A"
 
     def interaction(metric):
-        measurements = [metric(row) if row["status"] == "completed" else None for row in rows[1:]]
+        paired = (by_id[v] for v in ("V1", "V2", "V3", "V4"))
+        measurements = [metric(row) if row["status"] == "completed" else None for row in paired]
         if None in measurements:
             return None
         v1, v2, v3, v4 = measurements
         return round((v4 - v2) - (v3 - v1), 2)
 
-    lines = [
+    lines = []
+    if "V5" in by_id:
+        lines += [
+            "# 실행 계획",
+            "",
+            "| 물리적 최적화 / 논리적 최적화 | 없음 | Filter Fusion | Filter–Extract Fusion |",
+            "| --- | --- | --- | --- |",
+            "| 없음 | V0 | V5 | V6 |",
+            "| Batch | V7 | V1 | V2 |",
+            "| Cascade | V8 | V3 | V4 |",
+            "",
+            "- V5–V8은 규칙 하나만 적용한다. 각 규칙의 단독 효과는 V0와 비교한다.",
+            "",
+        ]
+        if "reuse" in read_study(args.directory)[0]:
+            lines += ["- V0–V4는 기존 실측값을 유지하고 V5–V8만 추가로 실행한다.", ""]
+    lines += [
         "# 단계별 정밀도와 재현율",
         "",
         "- 검수 전 정밀도(%) / 재현율(%)를 표시한다. G는 불일치 검출 기준이다.",
@@ -388,7 +475,7 @@ def report_study(args):
         lines.append(f"| {row['variant']} | {row['status']} | " + " | ".join(costs) + f" | {row['review']} |")
     lines += [
         "",
-        "# 최적화 간 상호작용",
+        "# 조합 실험 V1–V4의 상호작용",
         "",
         "- 각 지표에서 $(V4-V2)-(V3-V1)$을 계산한다. 정밀도와 재현율은 %p 단위다.",
         "",
@@ -459,9 +546,12 @@ def review_study(args):
 
 
 def add_parser(sub):
-    parser = sub.add_parser("study", help="Prepare, run, report, or review the five full-document plans")
+    parser = sub.add_parser("study", help="Prepare, run, report, or review full-document plans")
     actions = parser.add_subparsers(dest="action", required=True)
-    prepare_parser = actions.add_parser("prepare", help="Freeze V0 through V4 without model calls")
+    prepare_parser = actions.add_parser("prepare", help="Freeze V0 through V8 without model calls")
+    prepare_parser.add_argument(
+        "--reuse-study", type=Path, help="Reuse a verified V0–V4 study and execute only V5–V8"
+    )
     for name in ("document", "operators", "database", "pdf"):
         prepare_parser.add_argument("--" + name, type=Path, default=Path(DEFAULTS[name]))
     inputs = prepare_parser.add_mutually_exclusive_group()
@@ -484,7 +574,7 @@ def add_parser(sub):
     prepare_parser.add_argument("--uncertainty", type=float, default=0.25)
     for name, default in (("reason-tokens", 32), ("reasoning-tokens", 0), ("input-overhead", 0)):
         prepare_parser.add_argument("--" + name, type=int, default=default)
-    run_parser = actions.add_parser("run", help="Execute the five frozen plans once")
+    run_parser = actions.add_parser("run", help="Execute each new frozen plan once")
     report_parser = actions.add_parser("report", help="Report stored usage and answer reviews")
     review_parser = actions.add_parser("review", help="Record human review against all GT fields")
     review_parser.add_argument("--plan", choices=list(VARIANTS), required=True)

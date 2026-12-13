@@ -28,6 +28,10 @@ VARIANTS = {
     "V2": Rules(batch=True, filter_extract_fusion=True),
     "V3": Rules(cascade=True, filter_fusion=True),
     "V4": Rules(cascade=True, filter_extract_fusion=True),
+    "V5": Rules(filter_fusion=True),
+    "V6": Rules(filter_extract_fusion=True),
+    "V7": Rules(batch=True),
+    "V8": Rules(cascade=True),
 }
 
 
@@ -390,7 +394,7 @@ class Candidate:
 
 
 def candidates(plan, **options):
-    """The five fixed plans in Experiments.md, in submission order."""
+    """Baseline, paired optimizations, then each rule in isolation."""
     seen, output = {}, []
     for name, rules in VARIANTS.items():
         rewrite = optimize(plan, rules, **options)

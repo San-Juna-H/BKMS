@@ -192,9 +192,24 @@ class ExperimentPlansTest(unittest.TestCase):
         )
         return client.calls, store
 
-    def test_five_plans_and_join(self):
-        self.assertEqual(list(self.plans), ["V0", "V1", "V2", "V3", "V4"])
-        for name, count in zip(self.plans, (34, 5, 7, 16, 31), strict=True):
+    def test_single_rules_cover_all_matching_nodes(self):
+        singles = {
+            "V5": ("filter_fusion", {"M", "D", "S"}),
+            "V6": ("filter_extract_fusion", {"M", "D", "ME", "DE"}),
+            "V7": ("batch", set(SEMANTIC_NODES)),
+            "V8": ("cascade", set(SEMANTIC_NODES)),
+        }
+        for candidate in candidates(self.case.plan):
+            if candidate.id in singles:
+                rule, nodes = singles[candidate.id]
+                changes = candidate.rewrite.applied
+                self.assertEqual({change["rule"] for change in changes}, {rule})
+                self.assertEqual({n for change in changes for n in change["nodes"]}, nodes)
+
+    def test_nine_plans_and_join(self):
+        self.assertEqual(list(self.plans), [f"V{i}" for i in range(9)])
+        batches = {"V1": [5, 4, 2, 4], "V2": [5, 4] * 3 + [4], "V7": [5, 4] * 3 + [2, 4]}
+        for name, count in zip(self.plans, (34, 5, 7, 16, 31, 16, 31, 9, 34), strict=True):
             with self.subTest(name=name):
                 calls, store = self.execute(name)
                 self.assertEqual(len(calls), count)
@@ -203,12 +218,8 @@ class ExperimentPlansTest(unittest.TestCase):
                 self.assertEqual(len(step_rows(store, "ME")), 1)
                 self.assertEqual(len(step_rows(store, "J")), 1)
                 self.assertEqual(step_rows(store, "J")[0]["detail"]["detail_code"], "F-10")
-                if name in ("V1", "V2"):
-                    self.assertEqual(
-                        [len(ids) for _, ids, _ in calls if len(ids) > 1],
-                        [5, 4, 2, 4] if name == "V1" else [5, 4] * 3 + [4],
-                    )
-                if name in ("V2", "V4"):
+                self.assertEqual([len(ids) for _, ids, _ in calls if len(ids) > 1], batches.get(name, []))
+                if name in ("V2", "V4", "V6"):
                     steps = {s["name"]: s["step_id"] for s in store.records("steps")}
                     for origin, extract in (("M", "ME"), ("D", "DE")):
                         self.assertNotIn(origin, steps)
@@ -244,7 +255,7 @@ class ExperimentPlansTest(unittest.TestCase):
                     json.loads(a["input_json"])["page_id"]: json.loads(a["answer_json"])
                     for a in store.audits(step["step_id"])
                 }
-                if name in ("V2", "V4"):
+                if name in ("V2", "V4", "V6"):
                     self.assertEqual(set(outputs), {91, 92, 93, 94, 153, 154, 553})
                     self.assertFalse(outputs[553]["decision"])
                     self.assertEqual(outputs[553]["records"], [])
@@ -255,7 +266,7 @@ class ExperimentPlansTest(unittest.TestCase):
                 self.assertEqual(len(step_rows(store, "J")), 1)
 
     def test_cascade_replaces_uncertain_extractions_and_map_only(self):
-        for name in ("V3", "V4"):
+        for name in ("V3", "V4", "V8"):
             with self.subTest(name=name):
                 calls, store = self.execute(name, uncertain={(91, "ME"), (92, "DE"), (146, "G")})
                 self.assertEqual([ids for mode, ids, _ in calls if mode == "image"], [[91], [92], [146]])
@@ -293,7 +304,7 @@ class ExperimentPlansTest(unittest.TestCase):
                 optimize(self.case.plan, rules)
 
     def test_full_document_batch_and_conditional_scoring(self):
-        for variant, count in (("V1", 139), ("V2", 405)):
+        for variant, count in (("V1", 139), ("V2", 405), ("V7", 407)):
             calls, store = self.execute(variant, ids=range(1, 670))
             self.assertEqual(len(calls), count)
             scores = score_stages(store, DOCUMENT)

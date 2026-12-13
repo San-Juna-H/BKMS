@@ -1,4 +1,4 @@
-"""Settings shared by single runs and the five-plan study."""
+"""Settings shared by single runs and full-document studies."""
 
 import hashlib
 import platform

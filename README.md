@@ -18,8 +18,9 @@ uv run python -m unittest discover -s tests
 
 # 실험 실행
 
-- V0는 최적화 전 기준선이다. V1–V4는 논리적 최적화와 물리적 최적화를 하나씩 조합한다.
-- [전체 실험](docs/Experiments.md#실행-명령)은 다섯 계획을 각각 한 번 실행하고 단계별 정밀도·재현율과 호출 수·토큰·실행시간을 비교한다.
+- V0는 최적화 전 기준선이다. V1–V4는 논리적 최적화와 물리적 최적화를 조합한다.
+- V5–V8은 순서대로 Filter Fusion, Filter–Extract Fusion, Batch, Cascade를 하나씩 적용한다.
+- [전체 실험](docs/Experiments.md#실행-명령)은 아홉 계획의 단계별 정밀도·재현율과 호출 수·토큰·실행시간을 비교한다.
 - `study prepare`는 새 디렉터리에 입력 설정·계획·프롬프트를 저장한다. **`study run`은 실제 모델을 호출한다.**
 
 ```bash
@@ -28,6 +29,7 @@ uv run bkms study run --directory experiments/new-study
 ```
 
 - 예시의 `experiments/new-study`는 새 경로여야 한다. 중단된 실행은 자동으로 재개되지 않는다.
+- V0–V4의 원본 기록이 있으면 `study prepare`에 `--reuse-study experiments/final`을 추가해 기존 결과를 검증하고 V5–V8만 실행할 수 있다.
 - 선택 사항인 오프라인 토큰 추정에는 `uv sync --locked --extra optimizer`로 설치하는 `tiktoken`이 필요하다. 입력 형식과 옵션은 `uv run --extra optimizer bkms study prepare --help`에서 확인한다.
 
 ## 개별 계획 확인
@@ -54,4 +56,4 @@ uv run bkms report --run-id RUN_ID
 | `config.py`, `study.py`, `evaluation.py` | 실행 설정, 실험 관리, 단계별 채점과 보고서 작성 |
 
 - DataFrame 기반 연산자 구조는 수업 실습용 엔진 `snusemo`를 참고했다.
-- 원본 PDF·SQLite·호출 원문은 로컬에 보관한다. 제출용 보고서와 실행 설정, 쪽별 결과는 `experiments/final/`에 있다.
+- 원본 PDF·SQLite·호출 원문은 로컬에 보관한다. 기존 실험은 `experiments/final/`에, 단독 실험과 통합 비교표는 `experiments/expanded/`에 보관한다.

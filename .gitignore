@@ -24,6 +24,7 @@ __pycache__/
 # Only the final submission results are versioned.
 /experiments/*
 !/experiments/final/
+!/experiments/expanded/
 # Keep the run marker and raw call traces local for auditing and report regeneration.
-/experiments/final/.started
-/experiments/final/runs/
+/experiments/*/.started
+/experiments/*/runs/

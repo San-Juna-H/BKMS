@@ -53,7 +53,7 @@ def run(args):
     if config["task"] != "use-case" or config["strategy"] not in {"image", "cascade", "batch"}:
         raise ValueError("Invalid task or strategy")
     if config["variant"] not in VARIANTS:
-        raise ValueError("Variant must be V0 through V4")
+        raise ValueError(f"Expected one of {', '.join(VARIANTS)}")
     book = PromptBook(config["operators"])
     rules = VARIANTS[config["variant"]]
     rewrite = optimize(build_plan(Path(config["document"]).read_text()), rules)
