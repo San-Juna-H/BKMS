@@ -4,6 +4,7 @@
 - [질의와 단계별 정답표](<docs/Use Case.md>) · [연산자와 프롬프트](<docs/Semantic Operators.md>) · [최적화 규칙](docs/Optimizer.md) · [실험 계획](docs/Experiments.md)
 - [실험 결과](docs/Experiments.md#1-실행-계획과-결과)에서 Batch와 Filter Fusion을 조합한 V1이 139회로 가장 적게 호출했고, 여섯 단계 모두 정밀도와 재현율이 100%였다.
 - [단독 실험](docs/Experiments.md#단독-적용-결과)에서는 Filter Fusion의 토큰 감소율(63.58%)과 Batch의 실행시간 감소율(57.37%)이 가장 컸다.
+- [V0–V8 통합 보고서](experiments/expanded/report.md) · [단계별 호출 수와 토큰 CSV](experiments/expanded/stage-costs.csv) · [정밀도·재현율과 비용 JSON](experiments/expanded/comparison.json) · [손익분기점 분석](docs/Break-even.md)
 
 # 실행 준비
 

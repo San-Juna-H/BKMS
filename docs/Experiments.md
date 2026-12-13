@@ -34,6 +34,7 @@
 
 ## 단독 적용 결과
 
+- [규칙별 손익분기점](Break-even.md)에서 필터 통과율·묶음 크기·이미지 재호출률에 따라 토큰이 줄어드는 조건을 계산했다.
 - **Filter Fusion**은 세 필터를 함께 판정해 단독 계획 중 토큰을 가장 많이 줄였다(63.58%). 대상 밖의 13쪽도 상세도로 판정했다.
 - **Filter–Extract Fusion**은 상세도 3쪽을 정확히 골랐다. 추출 호출 16회를 줄였지만 필터 호출 1,338회에 추출 지시문을 추가해 총 토큰이 3.48% 늘었다.
 - **Batch**는 단독 계획 중 호출 수와 실행시간을 가장 많이 줄였다(79.81%, 57.37%). 437쪽에서 대상 밖의 11행을 추출해 DE 정밀도는 55.17%였다.
@@ -152,4 +153,6 @@ uv run bkms study run --directory experiments/expanded
 
 - V0–V4의 원본 호출은 `experiments/final/runs/`에, V5–V8은 `experiments/expanded/runs/`에 저장한다. `step_id`로 단계와 호출을 연결하고 `logical_id`로 최초 호출과 재호출을 대조한다.
 - `report.md`는 비교표와 쪽별 검수 결과를, `comparison.json`은 실행 ID와 단계별 점수를 담는다.
+- [단계별 비용 CSV](../experiments/expanded/stage-costs.csv)는 V0–V8의 원본 로그에서 LLM을 호출한 단계만 집계했다. `ocr_tokens`와 `image_tokens`는 해당 방식으로 호출한 요청의 입출력 토큰 합계다.
+	- `R_classification`은 M·D·S를 통합한 단계다. V2·V4·V6의 ME와 DE에는 각각 M과 D의 판정 비용이 포함된다.
 - 자동 채점은 공백과 유니코드 표기를 정규화한다. 원본 대조 결과는 자동 점수와 구분한다. 사람의 최종 검수는 아직 기록하지 않았다.
