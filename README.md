@@ -2,7 +2,8 @@
 
 - BKMS는 아파트 거실 바닥의 마감 지정과 상세도를 연결하고 주단면도의 재료·층 순서와 비교한다.
 - [질의와 단계별 정답표](<docs/Use Case.md>) · [연산자와 프롬프트](<docs/Semantic Operators.md>) · [최적화 규칙](docs/Optimizer.md) · [실험 계획](docs/Experiments.md)
-- [본실험 결과](docs/Experiments.md#1-실행-계획과-결과)에서 V1이 139회 호출로 여섯 단계의 정밀도와 재현율을 모두 100%로 기록했다.
+- [실험 결과](docs/Experiments.md#1-실행-계획과-결과)에서 Batch와 Filter Fusion을 조합한 V1이 139회로 가장 적게 호출했고, 여섯 단계 모두 정밀도와 재현율이 100%였다.
+- [단독 실험](docs/Experiments.md#단독-적용-결과)에서는 Filter Fusion의 토큰 감소율(63.58%)과 Batch의 실행시간 감소율(57.37%)이 가장 컸다.
 
 # 실행 준비
 
@@ -56,4 +57,4 @@ uv run bkms report --run-id RUN_ID
 | `config.py`, `study.py`, `evaluation.py` | 실행 설정, 실험 관리, 단계별 채점과 보고서 작성 |
 
 - DataFrame 기반 연산자 구조는 수업 실습용 엔진 `snusemo`를 참고했다.
-- 원본 PDF·SQLite·호출 원문은 로컬에 보관한다. 기존 실험은 `experiments/final/`에, 단독 실험과 통합 비교표는 `experiments/expanded/`에 보관한다.
+- 원본 PDF·SQLite·호출 원문은 로컬에 보관한다. [기존 실험](experiments/final/report.md)과 [아홉 계획의 통합 보고서](experiments/expanded/report.md)를 따로 보관한다.

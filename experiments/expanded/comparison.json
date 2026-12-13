@@ -1,0 +1,2177 @@
+[
+  {
+    "plan": "V0",
+    "variant": "V0",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": false,
+      "filter_extract_fusion": false,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "3382511c598647fc9f4f2fd7987c3c9b",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 657,
+        "total_pages": 669,
+        "accuracy_pct": 98.21,
+        "mismatch_page_ids": [
+          354,
+          355,
+          357,
+          358,
+          359,
+          362,
+          363,
+          364,
+          425,
+          427,
+          434,
+          436
+        ],
+        "true_positives": 3,
+        "false_positives": 12,
+        "false_negatives": 0,
+        "precision_total": 15,
+        "precision_pct": 20.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 15,
+        "false_positives": 3,
+        "false_negatives": 3,
+        "precision_total": 18,
+        "precision_pct": 83.33,
+        "recall_target": "records",
+        "recall_hits": 15,
+        "recall_total": 18,
+        "recall_pct": 83.33,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 15,
+        "missing_rows": 3,
+        "extra_rows": 3
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 2036,
+    "elapsed_seconds": 3048.430007,
+    "total_tokens": 23835063,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 0.0,
+      "total_tokens": 0.0,
+      "elapsed_seconds": 0.0
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V1",
+    "variant": "V1",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": true,
+      "filter_extract_fusion": false,
+      "batch": true
+    },
+    "status": "completed",
+    "run_id": "5f31aa9d7bc4478dbb21035c84559744",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 3,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 3,
+        "total_pages": 3,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 18,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 18,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 18,
+        "recall_total": 18,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 18,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 139,
+    "elapsed_seconds": 815.82604,
+    "total_tokens": 3493338,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 93.17,
+      "total_tokens": 85.34,
+      "elapsed_seconds": 73.24
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 80.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 1.79
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 16.67,
+        "recall_pct": 16.67,
+        "accuracy_pct": 33.33
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V2",
+    "variant": "V2",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": false,
+      "filter_extract_fusion": true,
+      "batch": true
+    },
+    "status": "completed",
+    "run_id": "c809aac6d4be44ee877cac4910ef3c14",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 3,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 15,
+        "false_positives": 3,
+        "false_negatives": 3,
+        "precision_total": 18,
+        "precision_pct": 83.33,
+        "recall_target": "records",
+        "recall_hits": 15,
+        "recall_total": 18,
+        "recall_pct": 83.33,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 15,
+        "missing_rows": 3,
+        "extra_rows": 3
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 405,
+    "elapsed_seconds": 1338.595537,
+    "total_tokens": 10193786,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 80.11,
+      "total_tokens": 57.23,
+      "elapsed_seconds": 56.09
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 80.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 1.79
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V3",
+    "variant": "V3",
+    "rules": {
+      "cascade": true,
+      "filter_fusion": true,
+      "filter_extract_fusion": false,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "b0ee9bab0cd2455d90bfadb83ecdbf4d",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 668,
+        "total_pages": 669,
+        "accuracy_pct": 99.85,
+        "mismatch_page_ids": [
+          358
+        ],
+        "true_positives": 3,
+        "false_positives": 1,
+        "false_negatives": 0,
+        "precision_total": 4,
+        "precision_pct": 75.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 3,
+        "total_pages": 3,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 18,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 18,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 18,
+        "recall_total": 18,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 18,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 703,
+    "elapsed_seconds": 1472.196466,
+    "total_tokens": 7869137,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 65.47,
+      "total_tokens": 66.99,
+      "elapsed_seconds": 51.71
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 55.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 1.64
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 16.67,
+        "recall_pct": 16.67,
+        "accuracy_pct": 33.33
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V4",
+    "variant": "V4",
+    "rules": {
+      "cascade": true,
+      "filter_fusion": false,
+      "filter_extract_fusion": true,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "3cb47980a7a444c58e87ee6470460e8d",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 3,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 16,
+        "false_positives": 2,
+        "false_negatives": 2,
+        "precision_total": 18,
+        "precision_pct": 88.89,
+        "recall_target": "records",
+        "recall_hits": 16,
+        "recall_total": 18,
+        "recall_pct": 88.89,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 16,
+        "missing_rows": 2,
+        "extra_rows": 2
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 2038,
+    "elapsed_seconds": 2844.826744,
+    "total_tokens": 22219769,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": -0.1,
+      "total_tokens": 6.78,
+      "elapsed_seconds": 6.68
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 80.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 1.79
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 5.56,
+        "recall_pct": 5.56,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V5",
+    "variant": "V5",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": true,
+      "filter_extract_fusion": false,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "8d26f00a0ab643d0b6ec7188122417e3",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 656,
+        "total_pages": 669,
+        "accuracy_pct": 98.06,
+        "mismatch_page_ids": [
+          352,
+          353,
+          356,
+          360,
+          362,
+          363,
+          425,
+          429,
+          430,
+          431,
+          433,
+          434,
+          435
+        ],
+        "true_positives": 3,
+        "false_positives": 13,
+        "false_negatives": 0,
+        "precision_total": 16,
+        "precision_pct": 18.75,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 16,
+        "false_positives": 2,
+        "false_negatives": 2,
+        "precision_total": 18,
+        "precision_pct": 88.89,
+        "recall_target": "records",
+        "recall_hits": 16,
+        "recall_total": 18,
+        "recall_pct": 88.89,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 16,
+        "missing_rows": 2,
+        "extra_rows": 2
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 699,
+    "elapsed_seconds": 1481.261011,
+    "total_tokens": 8679697,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 65.67,
+      "total_tokens": 63.58,
+      "elapsed_seconds": 51.41
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": -1.25,
+        "recall_pct": 0.0,
+        "accuracy_pct": -0.15
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": 5.56,
+        "recall_pct": 5.56,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V6",
+    "variant": "V6",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": false,
+      "filter_extract_fusion": true,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "ee45742bd512497ead244e57b526d3af",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 3,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 14,
+        "false_positives": 4,
+        "false_negatives": 4,
+        "precision_total": 18,
+        "precision_pct": 77.78,
+        "recall_target": "records",
+        "recall_hits": 14,
+        "recall_total": 18,
+        "recall_pct": 77.78,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 14,
+        "missing_rows": 4,
+        "extra_rows": 4
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 2020,
+    "elapsed_seconds": 2976.0657,
+    "total_tokens": 24665248,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 0.79,
+      "total_tokens": -3.48,
+      "elapsed_seconds": 2.37
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": 80.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 1.79
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": -5.55,
+        "recall_pct": -5.55,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V7",
+    "variant": "V7",
+    "rules": {
+      "cascade": false,
+      "filter_fusion": false,
+      "filter_extract_fusion": false,
+      "batch": true
+    },
+    "status": "completed",
+    "run_id": "a7d6f3006baa4e68b177d2de598d2680",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 647,
+        "total_pages": 669,
+        "accuracy_pct": 96.71,
+        "mismatch_page_ids": [
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          424,
+          425,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437
+        ],
+        "true_positives": 3,
+        "false_positives": 22,
+        "false_negatives": 0,
+        "precision_total": 25,
+        "precision_pct": 12.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 16,
+        "false_positives": 13,
+        "false_negatives": 2,
+        "precision_total": 29,
+        "precision_pct": 55.17,
+        "recall_target": "records",
+        "recall_hits": 16,
+        "recall_total": 18,
+        "recall_pct": 88.89,
+        "skipped_page_ids": [],
+        "extra_page_ids": [
+          437
+        ],
+        "matched_rows": 16,
+        "missing_rows": 2,
+        "extra_rows": 13
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 411,
+    "elapsed_seconds": 1299.498735,
+    "total_tokens": 10093512,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": 79.81,
+      "total_tokens": 57.65,
+      "elapsed_seconds": 57.37
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": -8.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": -1.5
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": -28.16,
+        "recall_pct": 5.56,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  },
+  {
+    "plan": "V8",
+    "variant": "V8",
+    "rules": {
+      "cascade": true,
+      "filter_fusion": false,
+      "filter_extract_fusion": false,
+      "batch": false
+    },
+    "status": "completed",
+    "run_id": "0661a298120a4a108608a07ef1da44a2",
+    "stage_accuracy": {
+      "status": "before_review",
+      "M": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0
+      },
+      "D": {
+        "correct_pages": 644,
+        "total_pages": 669,
+        "accuracy_pct": 96.26,
+        "mismatch_page_ids": [
+          352,
+          353,
+          354,
+          357,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437
+        ],
+        "true_positives": 3,
+        "false_positives": 25,
+        "false_negatives": 0,
+        "precision_total": 28,
+        "precision_pct": 10.71,
+        "recall_target": "positive_pages",
+        "recall_hits": 3,
+        "recall_total": 3,
+        "recall_pct": 100.0
+      },
+      "S": {
+        "correct_pages": 669,
+        "total_pages": 669,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 13,
+        "precision_pct": 100.0,
+        "recall_target": "positive_pages",
+        "recall_hits": 13,
+        "recall_total": 13,
+        "recall_pct": 100.0
+      },
+      "ME": {
+        "correct_pages": 1,
+        "total_pages": 1,
+        "accuracy_pct": 100.0,
+        "mismatch_page_ids": [],
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 1,
+        "precision_pct": 100.0,
+        "recall_target": "records",
+        "recall_hits": 1,
+        "recall_total": 1,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 1,
+        "missing_rows": 0,
+        "extra_rows": 0
+      },
+      "DE": {
+        "correct_pages": 2,
+        "total_pages": 3,
+        "accuracy_pct": 66.67,
+        "mismatch_page_ids": [
+          92
+        ],
+        "true_positives": 12,
+        "false_positives": 17,
+        "false_negatives": 6,
+        "precision_total": 29,
+        "precision_pct": 41.38,
+        "recall_target": "records",
+        "recall_hits": 12,
+        "recall_total": 18,
+        "recall_pct": 66.67,
+        "skipped_page_ids": [],
+        "extra_page_ids": [
+          437
+        ],
+        "matched_rows": 12,
+        "missing_rows": 6,
+        "extra_rows": 17
+      },
+      "G": {
+        "correct_pages": 0,
+        "total_pages": 13,
+        "accuracy_pct": 0.0,
+        "mismatch_page_ids": [
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152
+        ],
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision_total": 2,
+        "precision_pct": 100.0,
+        "recall_target": "불일치",
+        "recall_hits": 2,
+        "recall_total": 2,
+        "recall_pct": 100.0,
+        "skipped_page_ids": [],
+        "extra_page_ids": [],
+        "matched_rows": 0,
+        "missing_rows": 13,
+        "extra_rows": 13
+      }
+    },
+    "calls": 2078,
+    "elapsed_seconds": 2856.815543,
+    "total_tokens": 21697798,
+    "complete_usage": true,
+    "review": "검수 대기",
+    "review_reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요",
+    "pages": {
+      "140": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "141": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "142": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "143": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "144": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "145": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "146": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "147": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "148": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "149": {
+        "review": "검수 대기",
+        "reason": "항목 설명 또는 묶음 방식이 달라 전체 GT와 의미 대조 필요"
+      },
+      "150": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "151": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      },
+      "152": {
+        "review": "정답",
+        "reason": "판정·항목·출처·설명 전체 일치"
+      }
+    },
+    "savings_pct": {
+      "calls": -2.06,
+      "total_tokens": 8.97,
+      "elapsed_seconds": 6.29
+    },
+    "delta_pp": {
+      "M": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "D": {
+        "precision_pct": -9.29,
+        "recall_pct": 0.0,
+        "accuracy_pct": -1.95
+      },
+      "S": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "ME": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      },
+      "DE": {
+        "precision_pct": -41.95,
+        "recall_pct": -16.66,
+        "accuracy_pct": 0.0
+      },
+      "G": {
+        "precision_pct": 0.0,
+        "recall_pct": 0.0,
+        "accuracy_pct": 0.0
+      }
+    }
+  }
+]
